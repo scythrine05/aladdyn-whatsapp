@@ -12,8 +12,7 @@ import { swaggerSpec, swaggerUiOptions } from './config/swagger.js';
 // Routes
 import authRoutes from './routes/auth.js';
 import healthRoutes from './routes/health.js';
-import scrapeRoutes from './routes/scrape.js';
-import agentRoutes from './routes/agent.js';
+import agentRoutes from './routes/agent-simple.js';
 
 // Middleware
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -116,7 +115,6 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOpti
 // Custom auth routes (additional features like 2FA, audit logs)
 app.use('/api/user', authRoutes);
 app.use('/api/health', healthRoutes);
-app.use('/api/scrape', scrapeRoutes);
 app.use('/api/agent', agentRoutes);
 
 
@@ -209,7 +207,6 @@ app.get('/', async (req, res) => {
       metrics: '/api/health/metrics',
       docs: '/api/docs',
       auth: '/api/auth/*',
-      scrape: '/api/scrape',
       agent: '/api/agent',
     },
   };
@@ -243,12 +240,12 @@ app.get('/', async (req, res) => {
   // Check vector store service
   try {
     const vectorStart = Date.now();
-    // Check if vector store environment variables are set
-    const hasVectorStoreConfig = !!(process.env.OPENAI_API_KEY && process.env.ASTRA_DB_API_ENDPOINT);
+    // Check if vector service environment variable is set
+    const hasVectorServiceConfig = !!process.env.OPENAI_API_KEY;
     healthData.services.vectorStore.responseTime = Date.now() - vectorStart;
-    if (!hasVectorStoreConfig) {
+    if (!hasVectorServiceConfig) {
       healthData.services.vectorStore.status = 'down';
-      healthData.services.vectorStore.error = 'Missing vector store configuration';
+      healthData.services.vectorStore.error = 'Missing OpenAI API key';
     }
   } catch (error) {
     healthData.status = 'unhealthy';
@@ -446,15 +443,15 @@ app.get('/', async (req, res) => {
         </div>
 
         <div class="card">
-            <h2>🤖 AI Services</h2>
+            <h2>🤖 AI Services (Simple Proxy)</h2>
             <div class="endpoint">
-                <span class="method post">POST</span>/api/scrape - Web scraping service
+                <span class="method post">POST</span>/api/agent/store - Store website documents
             </div>
             <div class="endpoint">
-                <span class="method post">POST</span>/api/agent/store - Store website data
+                <span class="method post">POST</span>/api/agent/chat - AI chat with RAG (streaming)
             </div>
             <div class="endpoint">
-                <span class="method post">POST</span>/api/agent/chat - AI chat service
+                <span class="method delete">DELETE</span>/api/agent/documents/:userId - Delete user documents
             </div>
         </div>
 
@@ -480,7 +477,7 @@ app.get('/', async (req, res) => {
                 <li><strong>Authentication:</strong> Email/password, Google OAuth, GitHub OAuth</li>
                 <li><strong>Security:</strong> 2FA, Rate limiting, CORS, Helmet</li>
                 <li><strong>Database:</strong> PostgreSQL with Prisma ORM</li>
-                <li><strong>AI Services:</strong> OpenAI integration, Vector store, Web scraping</li>
+                <li><strong>AI Services:</strong> RAG-based chat with streaming, Document storage (proxy to vector service)</li>
                 <li><strong>Monitoring:</strong> Prometheus metrics, Winston logging</li>
                 <li><strong>Error Tracking:</strong> Sentry integration</li>
                 <li><strong>Documentation:</strong> Swagger/OpenAPI</li>

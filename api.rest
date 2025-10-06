@@ -1,0 +1,250 @@
+### ============================================
+### AI Agent API - Simple Proxy Version
+### ============================================
+### This API proxies requests to external vector database service
+### Vector Service URL: http://localhost:3000
+### ============================================
+
+### Variables
+@baseUrl = http://localhost:3050
+@vectorServiceUrl = http://localhost:3000
+@userId = user123
+
+### ============================================
+### 1. Store Website Documents
+### ============================================
+
+### Store documents for a user
+POST {{baseUrl}}/api/agent/store
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "urls": [
+    "https://example.com",
+    "https://example.com/about"
+  ]
+}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "userId": "user123",
+#   "documentsStored": 2,
+#   "message": "Documents stored successfully"
+# }
+
+### ============================================
+### 2. Chat with AI (RAG - Streaming)
+### ============================================
+
+### Chat - Basic query
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "query": "What is machine learning?",
+  "limit": 3
+}
+
+### Expected Response (Server-Sent Events):
+# data: {"type":"metadata","sources":[...]}
+# 
+# data: {"type":"content","content":"Machine learning is..."}
+# data: {"type":"content","content":" a subset of..."}
+# ...
+# data: {"type":"done"}
+
+###
+
+### Chat - Another query
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "query": "What are cloud computing services?",
+  "limit": 2
+}
+
+###
+
+### Chat - Complex query
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "query": "Explain the benefits of artificial intelligence in healthcare",
+  "limit": 5
+}
+
+### ============================================
+### 3. Delete User Documents
+### ============================================
+
+### Delete all documents for a user
+DELETE {{baseUrl}}/api/agent/documents/{{userId}}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "message": "All documents deleted for user",
+#   "userId": "user123"
+# }
+
+### ============================================
+### Error Cases
+### ============================================
+
+### Store - Missing userId
+POST {{baseUrl}}/api/agent/store
+Content-Type: application/json
+
+{
+  "urls": ["https://example.com"]
+}
+
+### Expected Response:
+# {
+#   "success": false,
+#   "error": "userId and urls (array) are required"
+# }
+
+###
+
+### Store - Missing urls
+POST {{baseUrl}}/api/agent/store
+Content-Type: application/json
+
+{
+  "userId": "user123"
+}
+
+### Expected Response:
+# {
+#   "success": false,
+#   "error": "userId and urls (array) are required"
+# }
+
+###
+
+### Chat - Missing userId
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "query": "What is AI?"
+}
+
+### Expected Response:
+# {
+#   "success": false,
+#   "error": "userId and query are required"
+# }
+
+###
+
+### Chat - Missing query
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "userId": "user123"
+}
+
+### Expected Response:
+# {
+#   "success": false,
+#   "error": "userId and query are required"
+# }
+
+### ============================================
+### Direct Vector Service API (For Reference)
+### ============================================
+
+### Direct call to vector service - Store
+POST {{vectorServiceUrl}}/api/documents
+Content-Type: application/json
+
+{
+  "userId": "user123",
+  "urls": ["https://example.com"]
+}
+
+###
+
+### Direct call to vector service - Search
+POST {{vectorServiceUrl}}/api/search
+Content-Type: application/json
+
+{
+  "userId": "user123",
+  "query": "What is machine learning?",
+  "limit": 3
+}
+
+###
+
+### Direct call to vector service - Delete
+DELETE {{vectorServiceUrl}}/api/documents/user123
+
+### ============================================
+### Health Check
+### ============================================
+
+### Server health check
+GET {{baseUrl}}/api/health
+
+###
+
+### Health check (detailed)
+GET {{baseUrl}}/api/health/detailed
+
+### ============================================
+### Complete Workflow Example
+### ============================================
+
+### Step 1: Store documents
+POST {{baseUrl}}/api/agent/store
+Content-Type: application/json
+
+{
+  "userId": "demo-user",
+  "urls": [
+    "https://en.wikipedia.org/wiki/Artificial_intelligence",
+    "https://en.wikipedia.org/wiki/Machine_learning"
+  ]
+}
+
+### Wait for documents to be processed...
+
+###
+
+### Step 2: Ask questions
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "userId": "demo-user",
+  "query": "What is the difference between AI and machine learning?",
+  "limit": 5
+}
+
+###
+
+### Step 3: Clean up (optional)
+DELETE {{baseUrl}}/api/agent/documents/demo-user
+
+### ============================================
+### Notes
+### ============================================
+# 
+# 1. Make sure vector service is running on http://localhost:3000
+# 2. Set OPENAI_API_KEY in .env for chat streaming
+# 3. Set VECTOR_SERVICE_URL in .env (default: http://localhost:3000)
+# 4. Chat endpoint returns Server-Sent Events (streaming)
+# 5. All responses are JSON except /chat which streams
+# 
+### ============================================
