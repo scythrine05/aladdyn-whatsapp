@@ -1,0 +1,161 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String?
+  image     String?
+  password  String?  // Added for simple auth
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // BetterAuth required fields
+  emailVerified Boolean   @default(false)
+  accounts      Account[]
+  sessions      Session[]
+
+  // 2FA fields
+  twoFactorEnabled     Boolean @default(false)
+  twoFactorSecret      String?
+  twoFactorBackupCodes Json?
+
+  // RBAC fields
+  role String @default("user")
+
+  // Relations
+  auditLogs AuditLog[]
+  // roleData  Role?    @relation(fields: [role], references: [name]) // Temporarily disabled
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(uuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  resource   String
+  resourceId String?
+  details    String?  @db.Text
+  ip         String?
+  userAgent  String?
+  timestamp  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  permissions Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // users User[] // Temporarily disabled
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  resource    String
+  action      String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("permissions")
+}
+
+model Agent {
+  id            String          @id @default(cuid())
+  websiteId     String          @unique
+  websiteUrl    String
+  name          String?
+  promptConfig  Json?
+  status        String          @default("active") // active, inactive, processing
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  userId        String?
+  scrapedPages  ScrapedPage[]
+  chatMessages  ChatMessage[]
+
+  @@map("agents")
+}
+
+model ScrapedPage {
+  id         String   @id @default(cuid())
+  agentId    String
+  url        String
+  content    String   @db.Text
+  linkType   String   // internal, external
+  scrapedAt  DateTime @default(now())
+  
+  agent      Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@map("scraped_pages")
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  agentId   String
+  role      String   // user, assistant
+  content   String   @db.Text
+  timestamp DateTime @default(now())
+  
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@map("chat_messages")
+}
