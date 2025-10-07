@@ -13,6 +13,7 @@ import { swaggerSpec, swaggerUiOptions } from './config/swagger.js';
 import authRoutes from './routes/auth.js';
 import healthRoutes from './routes/health.js';
 import agentRoutes from './routes/agent-simple.js';
+import whoamiRoutes from './routes/whoami.js';
 
 // Middleware
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -116,6 +117,7 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOpti
 app.use('/api/user', authRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/agent', agentRoutes);
+app.use('/api/whoami', whoamiRoutes);
 
 
 // Sentry test endpoint

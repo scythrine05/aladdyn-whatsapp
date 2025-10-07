@@ -11,6 +11,70 @@
 @userId = user123
 
 ### ============================================
+### 0. WHO AM I - Get Client Info
+### ============================================
+
+### Get client information (IP, device, browser, OS, location)
+GET {{baseUrl}}/api/whoami
+Content-Type: application/json
+
+### Expected Response (localhost):
+# {
+#   "success": true,
+#   "data": {
+#     "ip": "::1",
+#     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)...",
+#     "device": "unknown",
+#     "browser": "chrome",
+#     "os": "Mac OS"
+#   }
+# }
+
+### Get client info WITH screen size (for device detection)
+GET {{baseUrl}}/api/whoami
+Content-Type: application/json
+
+{
+  "screen": "1920x1080"
+}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "data": {
+#     "ip": "::1",
+#     "userAgent": "Mozilla/5.0...",
+#     "device": "desktop",  ← Now detected!
+#     "browser": "chrome",
+#     "os": "Mac OS"
+#   }
+# }
+
+### Get client info WITH custom IP (for testing location)
+GET {{baseUrl}}/api/whoami
+Content-Type: application/json
+
+{
+  "ip": "8.8.8.8",
+  "screen": "1920x1080"
+}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "data": {
+#     "ip": "8.8.8.8",
+#     "userAgent": "Mozilla/5.0...",
+#     "device": "desktop",
+#     "browser": "chrome",
+#     "os": "Mac OS",
+#     "country": "US",        ← Location detected!
+#     "region": "CA",
+#     "city": "Mountain View"
+#   }
+# }
+
+### ============================================
 ### 1. Store Website Documents
 ### ============================================
 
