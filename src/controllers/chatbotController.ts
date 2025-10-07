@@ -17,7 +17,7 @@ const logger = createLogger({ service: 'chatbot-init-controller' });
  */
 export const initializeChatbot = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { userId, geniId, screen, language } = req.body;
+    const { geniId, screen, language } = req.body;
 
     if (!geniId) {
       res.status(400).json({
@@ -37,18 +37,17 @@ export const initializeChatbot = async (req: Request, res: Response): Promise<vo
     const { ip, userAgent } = await getClientInfo(requestLike, req.body);
 
     // Generate visitor tracking IDs
-    const visitorId = generateVisitorId(ip, userAgent, {
+    const userId = generateVisitorId(ip, userAgent, {
       screen,
       language: language || req.get('accept-language'),
     });
 
     const websiteId = process.env.WEBSITE_ID || 'default';
-    const sessionId = generateSessionId(websiteId, visitorId);
+    const sessionId = generateSessionId(websiteId, userId);
 
     logger.info('Chatbot initialization', {
-      userId,
       geniId,
-      visitorId,
+      userId,
       sessionId,
     });
 
@@ -58,8 +57,7 @@ export const initializeChatbot = async (req: Request, res: Response): Promise<vo
     // Check if visitor has existing conversations
     const existingConversations = await prisma.conversation.findMany({
       where: {
-        userId,
-        visitorId,
+        sessionId,
         geniId,
       },
       orderBy: {
@@ -93,7 +91,7 @@ export const initializeChatbot = async (req: Request, res: Response): Promise<vo
     const response: any = {
       success: true,
       visitor: {
-        visitorId,
+        userId,
         sessionId,
         isNew: isNewVisitor,
       },
@@ -161,7 +159,6 @@ export const initializeChatbot = async (req: Request, res: Response): Promise<vo
     logger.info('Chatbot initialized', {
       userId,
       geniId,
-      visitorId,
       isNewVisitor,
       conversationCount: existingConversations.length,
     });
