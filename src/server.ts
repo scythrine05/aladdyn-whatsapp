@@ -76,6 +76,7 @@ const corsOptions = {
     const allowedOrigins = [
       'http://localhost:3060', // web-app
       'http://localhost:3070', // marketing-web
+      'https://ai-chat-widget-production.up.railway.app',
       process.env.FRONTEND_URL,
     ].filter(Boolean);
     
