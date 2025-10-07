@@ -11,10 +11,10 @@
 @userId = user123
 
 ### ============================================
-### 0. WHO AM I - Get Client Info
+### 0. WHO AM I - Get Client Info with Visitor Tracking
 ### ============================================
 
-### Get client information (IP, device, browser, OS, location)
+### Get client information with visitor ID tracking
 GET {{baseUrl}}/api/whoami
 Content-Type: application/json
 
@@ -22,11 +22,15 @@ Content-Type: application/json
 # {
 #   "success": true,
 #   "data": {
-#     "ip": "::1",
-#     "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)...",
-#     "device": "unknown",
-#     "browser": "chrome",
-#     "os": "Mac OS"
+#     "visitorId": "abc123...",      // Unique visitor fingerprint
+#     "sessionId": "def456...",      // Session ID (resets monthly)
+#     "visitId": "ghi789...",        // Visit ID (resets hourly)
+#     "timestamp": 1696723200,       // Unix timestamp
+#     "client": {
+#       "device": "unknown",         // desktop|laptop|tablet|mobile|unknown
+#       "browser": "chrome",
+#       "os": "Mac OS"
+#     }
 #   }
 # }
 
@@ -35,43 +39,35 @@ GET {{baseUrl}}/api/whoami
 Content-Type: application/json
 
 {
-  "screen": "1920x1080"
+  "screen": "1920x1080",
+  "language": "en-US"
 }
 
 ### Expected Response:
 # {
 #   "success": true,
 #   "data": {
-#     "ip": "::1",
-#     "userAgent": "Mozilla/5.0...",
-#     "device": "desktop",  ← Now detected!
-#     "browser": "chrome",
-#     "os": "Mac OS"
+#     "visitorId": "abc123...",
+#     "sessionId": "def456...",
+#     "visitId": "ghi789...",
+#     "timestamp": 1696723200,
+#     "client": {
+#       "device": "desktop",  ← Now detected!
+#       "browser": "chrome",
+#       "os": "Mac OS"
+#     }
 #   }
 # }
 
-### Get client info WITH custom IP (for testing location)
+### Test bot detection
 GET {{baseUrl}}/api/whoami
 Content-Type: application/json
+User-Agent: Googlebot/2.1
 
-{
-  "ip": "8.8.8.8",
-  "screen": "1920x1080"
-}
-
-### Expected Response:
+### Expected Response (bot detected):
 # {
-#   "success": true,
-#   "data": {
-#     "ip": "8.8.8.8",
-#     "userAgent": "Mozilla/5.0...",
-#     "device": "desktop",
-#     "browser": "chrome",
-#     "os": "Mac OS",
-#     "country": "US",        ← Location detected!
-#     "region": "CA",
-#     "city": "Mountain View"
-#   }
+#   "beep": "boop",
+#   "message": "Bot detected"
 # }
 
 ### ============================================
