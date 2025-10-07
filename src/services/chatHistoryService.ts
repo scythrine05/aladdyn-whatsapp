@@ -65,25 +65,6 @@ export async function findOrCreateConversation(
   firstMessage?: string
 ): Promise<string> {
   try {
-    // Try to find recent conversation (within last 24 hours)
-    const recentConversation = await prisma.conversation.findFirst({
-      where: {
-        userId,
-        visitorId,
-        sessionId,
-        geniId,
-        lastMessageAt: {
-          gte: new Date(Date.now() - 24 * 60 * 60 * 1000), // Last 24 hours
-        },
-      },
-      orderBy: {
-        lastMessageAt: 'desc',
-      },
-    });
-
-    if (recentConversation) {
-      return recentConversation.id;
-    }
 
     // Create new conversation
     const title = firstMessage 

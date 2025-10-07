@@ -57,7 +57,7 @@ export const initializeChatbot = async (req: Request, res: Response): Promise<vo
     // Check if visitor has existing conversations
     const existingConversations = await prisma.conversation.findMany({
       where: {
-        sessionId,
+        userId,
         geniId,
       },
       orderBy: {
