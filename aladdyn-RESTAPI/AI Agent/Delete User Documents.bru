@@ -1,0 +1,32 @@
+meta {
+  name: Delete User Documents
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/agent/documents/{{userId}}
+  body: none
+  auth: none
+}
+
+docs {
+  # Delete User Documents
+  
+  Deletes all stored documents for a specific user from the vector database.
+  
+  ## Path Parameter
+  - userId: User identifier whose documents should be deleted
+  
+  ## Response
+  Returns:
+  - success: boolean
+  - message: string
+  - userId: string
+  
+  ## Use Cases
+  - User data deletion requests (GDPR compliance)
+  - Resetting user's knowledge base
+  - Cleanup operations
+}
+

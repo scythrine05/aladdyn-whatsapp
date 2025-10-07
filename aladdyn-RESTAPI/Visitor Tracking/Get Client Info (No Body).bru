@@ -1,0 +1,19 @@
+meta {
+  name: Get Client Info (No Body)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/whoami
+  body: none
+  auth: none
+}
+
+docs {
+  # Get Client Info Without Screen Data
+  
+  Same as regular whoami but without providing screen/language.
+  Device type will be detected as "unknown" without screen resolution.
+}
+

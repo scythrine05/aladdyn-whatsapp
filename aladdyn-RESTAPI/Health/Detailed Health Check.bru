@@ -1,0 +1,24 @@
+meta {
+  name: Detailed Health Check
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/health/detailed
+  body: none
+  auth: none
+}
+
+docs {
+  # Detailed Health Check
+  
+  Returns comprehensive health information including:
+  - Status, timestamp, uptime
+  - Version and environment
+  - Database status with response time
+  - Auth service status with response time
+  - System information (memory, CPU, platform, Node version)
+  - Total response time
+}
+

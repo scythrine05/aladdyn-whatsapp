@@ -1,0 +1,51 @@
+meta {
+  name: Disable Two-Factor Auth
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/auth/2fa/disable
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  {
+    "token": "123456"
+  }
+}
+
+docs {
+  # Disable Two-Factor Authentication
+  
+  Disables 2FA for the authenticated user. Requires current 2FA token for security.
+  
+  ## Authentication
+  Requires:
+  - Bearer token
+  - Email verified account
+  - Valid 2FA token to confirm
+  
+  ## Request Body
+  - token (required): Current 6-digit code from authenticator app
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "message": "2FA disabled successfully"
+  }
+  ```
+  
+  ## Security
+  - Requires valid token before disabling
+  - Prevents unauthorized 2FA removal
+  - Backup codes are invalidated
+  - Rate limited
+}
+

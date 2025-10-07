@@ -1,0 +1,38 @@
+meta {
+  name: Get Client Info
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/whoami
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "screen": "1920x1080",
+    "language": "en-US"
+  }
+}
+
+docs {
+  # Get Client Information with Visitor Tracking
+  
+  Returns comprehensive visitor information including:
+  - visitorId: Unique visitor fingerprint (persistent)
+  - sessionId: Monthly session ID (for MAU tracking)
+  - visitId: Hourly visit ID (for page views)
+  - timestamp: Current Unix timestamp
+  - location: City, country, region, timezone, coordinates
+  - device: Type (desktop/laptop/tablet/mobile), browser, OS
+  - isBot: Bot detection flag
+  
+  ## Device Detection
+  Providing screen resolution enables accurate device type detection.
+  
+  ## Bot Detection
+  Returns {"beep": "boop", "message": "Bot detected"} for bot traffic.
+}
+

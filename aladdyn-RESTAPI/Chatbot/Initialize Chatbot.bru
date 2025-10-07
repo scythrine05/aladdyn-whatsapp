@@ -1,0 +1,61 @@
+meta {
+  name: Initialize Chatbot
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/chatbot/init
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "geniId": "{{geniId}}",
+    "screen": "1920x1080",
+    "language": "en-US"
+  }
+}
+
+docs {
+  # Initialize Chatbot Session
+  
+  **FIRST API CALL** when chatbot loads. Handles both new and returning visitors.
+  
+  ## Required Fields
+  - geniId: Bot/Agent identifier
+  - screen: Screen resolution (for device detection)
+  - language: User's language preference
+  
+  ## Response (New Visitor)
+  ```json
+  {
+    "success": true,
+    "visitor": {
+      "visitorId": "abc123...",
+      "sessionId": "xyz789...",
+      "isNew": true
+    },
+    "customization": {
+      "headerBg": "bg-blue-900",
+      "botName": "Support Bot",
+      "welcomeMessage": "Hi! How can I help you today?",
+      ...
+    },
+    "conversations": []
+  }
+  ```
+  
+  ## Response (Returning Visitor)
+  Same as above, but with:
+  - isNew: false
+  - conversations: Array of last 10 conversations with their messages (20 messages per conversation)
+  
+  ## Features
+  - Visitor fingerprinting and tracking
+  - Customization settings per bot
+  - Conversation history retrieval
+  - Session management
+}
+

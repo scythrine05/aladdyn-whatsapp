@@ -1,0 +1,52 @@
+meta {
+  name: Enable Two-Factor Auth
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/auth/2fa/enable
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  # Enable Two-Factor Authentication
+  
+  Enables 2FA for the authenticated user and returns QR code for authenticator app.
+  
+  ## Authentication
+  Requires: 
+  - Bearer token
+  - Email verified account
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "qrCode": "data:image/png;base64,...",
+    "secret": "JBSWY3DPEHPK3PXP",
+    "backupCodes": [
+      "abc123def456",
+      "ghi789jkl012",
+      ...
+    ]
+  }
+  ```
+  
+  ## Setup Process
+  1. Call this endpoint
+  2. Scan QR code with authenticator app (Google Authenticator, Authy, etc.)
+  3. Save backup codes securely
+  4. Verify 2FA with /2fa/verify endpoint
+  
+  ## Notes
+  - Requires email verification
+  - Backup codes for account recovery
+  - Rate limited to prevent abuse
+}
+

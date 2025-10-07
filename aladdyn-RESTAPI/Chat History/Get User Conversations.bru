@@ -1,0 +1,57 @@
+meta {
+  name: Get User Conversations
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/chat-history/conversations?userId={{userId}}&limit=10
+  body: none
+  auth: none
+}
+
+params:query {
+  userId: {{userId}}
+  limit: 10
+  ~visitorId: abc123def456
+}
+
+docs {
+  # Get User's Conversations
+  
+  Retrieves recent conversations for a user.
+  
+  ## Query Parameters
+  - userId (required): User identifier
+  - limit (optional): Number of conversations to return (default: 10)
+  - visitorId (optional): Filter by specific visitor
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "userId": "user123",
+    "conversations": [
+      {
+        "id": "conv-1",
+        "title": "What is machine learning?",
+        "messageCount": 8,
+        "lastMessageAt": "2025-10-07T10:30:00Z",
+        "createdAt": "2025-10-07T10:00:00Z",
+        "lastMessage": {
+          "content": "Thank you!",
+          "role": "user",
+          "createdAt": "2025-10-07T10:30:00Z"
+        }
+      }
+    ],
+    "count": 10
+  }
+  ```
+  
+  ## Features
+  - Sorted by most recent
+  - Includes last message preview
+  - Message count per conversation
+}
+

@@ -1,0 +1,24 @@
+meta {
+  name: Prometheus Metrics
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/health/metrics
+  body: none
+  auth: none
+}
+
+docs {
+  # Prometheus Metrics
+  
+  Returns Prometheus-formatted metrics for monitoring:
+  - HTTP request metrics
+  - Response time metrics
+  - System metrics
+  - Custom application metrics
+  
+  Response format: text/plain (Prometheus format)
+}
+

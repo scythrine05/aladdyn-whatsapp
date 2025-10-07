@@ -1,0 +1,43 @@
+meta {
+  name: Get Conversation Messages (Simple)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/chat-history/messages/{{conversationId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  ~limit: 50
+}
+
+docs {
+  # Get Conversation Messages (Simple)
+  
+  Simplified endpoint to get recent messages from a conversation without full pagination details.
+  
+  ## Path Parameter
+  - conversationId (required): Conversation ID
+  
+  ## Query Parameters
+  - limit (optional): Maximum messages to return (default: 50)
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "conversationId": "conv-1",
+    "messages": [...],
+    "count": 25
+  }
+  ```
+  
+  ## Use Cases
+  - Quick message retrieval
+  - When pagination not needed
+  - Loading recent context
+}
+

@@ -1,0 +1,40 @@
+meta {
+  name: Delete Conversation
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/chat-history/conversation/{{conversationId}}
+  body: none
+  auth: none
+}
+
+docs {
+  # Delete Conversation
+  
+  Deletes a conversation and all its associated messages.
+  
+  ## Path Parameter
+  - conversationId (required): Conversation ID to delete
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "message": "Conversation deleted successfully",
+    "conversationId": "conv-123"
+  }
+  ```
+  
+  ## Effects
+  - Deletes conversation record
+  - Cascade deletes all messages in the conversation
+  - Cannot be undone
+  
+  ## Use Cases
+  - User privacy requests
+  - Conversation cleanup
+  - Data management
+}
+

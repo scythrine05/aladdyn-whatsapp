@@ -1,0 +1,40 @@
+meta {
+  name: Get Customization Settings
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/chatbot/customization/{{geniId}}
+  body: none
+  auth: none
+}
+
+docs {
+  # Get Chatbot Customization Settings
+  
+  Retrieves UI customization settings for a specific bot.
+  
+  ## Path Parameter
+  - geniId: Bot/Agent identifier
+  
+  ## Response
+  Returns Tailwind CSS classes and configuration:
+  - headerBg, headerText: Header styling
+  - botName, botStatus: Bot display name and status
+  - botBubbleBg, botBubbleText: Bot message bubble styling
+  - userBubbleBg, userBubbleText: User message bubble styling
+  - buttonBg, buttonText, buttonShadow, buttonHover: Button styling
+  - bgFrom, bgTo: Background gradient
+  - fontSize, fontFamily: Typography
+  - botAvatar, userAvatar: Avatar gradient colors
+  - inputBg, inputBorder, inputText, inputPlaceholder: Input field styling
+  - borderRadius, shadow: General styling
+  - welcomeMessage: Bot's greeting message
+  
+  ## Use Cases
+  - Frontend theming
+  - Multi-tenant customization
+  - White-label solutions
+}
+

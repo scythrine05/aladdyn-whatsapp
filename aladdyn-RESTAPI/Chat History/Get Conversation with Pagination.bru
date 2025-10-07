@@ -1,0 +1,73 @@
+meta {
+  name: Get Conversation with Pagination
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/chat-history/conversation/{{conversationId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  limit: 50
+  ~cursor: msg-xyz123
+  ~before: 2025-10-07T10:00:00Z
+}
+
+docs {
+  # Get Conversation Messages with Pagination
+  
+  Retrieves messages from a specific conversation with cursor-based pagination.
+  
+  ## Path Parameter
+  - conversationId (required): Conversation ID
+  
+  ## Query Parameters
+  - limit (optional): Messages per page (default: 50, max: 100)
+  - cursor (optional): Message ID to start from (for pagination)
+  - before (optional): Get messages before this timestamp (ISO format)
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "conversation": {
+      "id": "conv-1",
+      "title": "What is ML?",
+      "userId": "user-123",
+      "geniId": "bot-001",
+      "createdAt": "2025-10-07T10:00:00Z",
+      "lastMessageAt": "2025-10-07T10:30:00Z"
+    },
+    "messages": [
+      {
+        "id": "msg-1",
+        "role": "user",
+        "content": "What is machine learning?",
+        "createdAt": "2025-10-07T10:00:00Z"
+      },
+      {
+        "id": "msg-2",
+        "role": "assistant",
+        "content": "Machine learning is...",
+        "sources": [...],
+        "createdAt": "2025-10-07T10:00:05Z"
+      }
+    ],
+    "pagination": {
+      "hasMore": true,
+      "nextCursor": "msg-xyz789",
+      "limit": 50,
+      "count": 50
+    }
+  }
+  ```
+  
+  ## Pagination
+  - Cursor-based for efficient large dataset handling
+  - Messages returned in chronological order (oldest first)
+  - Use nextCursor for subsequent requests
+}
+

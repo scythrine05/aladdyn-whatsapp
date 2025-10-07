@@ -1,0 +1,43 @@
+meta {
+  name: Chat with AI (Continue Conversation)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/agent/chat
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "geniId": "{{geniId}}",
+    "query": "Can you explain that in simpler terms?",
+    "conversationId": "{{conversationId}}",
+    "limit": 5,
+    "screen": "1920x1080",
+    "language": "en-US"
+  }
+}
+
+docs {
+  # Chat with AI - Continue Existing Conversation
+  
+  Continues an existing conversation with context from previous messages.
+  
+  ## Required Fields
+  - geniId: Bot/Agent identifier
+  - query: User's follow-up question
+  - conversationId: ID of existing conversation to continue
+  
+  ## Context Management
+  - Automatically includes last 5 messages from the conversation
+  - Provides continuity and context awareness
+  - No manual context management needed
+  
+  ## Response
+  Same streaming format as new conversation, with additional:
+  - contextMessagesCount: Number of previous messages included
+}
+

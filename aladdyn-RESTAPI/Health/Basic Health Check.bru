@@ -1,0 +1,23 @@
+meta {
+  name: Basic Health Check
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/health
+  body: none
+  auth: none
+}
+
+docs {
+  # Basic Health Check
+  
+  Returns basic health status of the server including:
+  - Overall status (healthy/unhealthy)
+  - Timestamp
+  - Uptime
+  - Database status
+  - Auth service status
+}
+

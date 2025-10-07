@@ -1,0 +1,44 @@
+meta {
+  name: Store Website Documents
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/agent/store
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "userId": "{{userId}}",
+    "urls": [
+      "https://example.com",
+      "https://example.com/about"
+    ]
+  }
+}
+
+docs {
+  # Store Website Documents
+  
+  Stores website content in the vector database for RAG (Retrieval Augmented Generation).
+  
+  ## Required Fields
+  - userId: Unique user identifier
+  - urls: Array of website URLs to scrape and store
+  
+  ## Response
+  Returns:
+  - success: boolean
+  - userId: string
+  - documentsStored: number
+  - message: string
+  
+  ## Notes
+  - Proxies request to vector service
+  - Documents are embedded and stored for semantic search
+  - Used for building knowledge base for AI chat
+}
+

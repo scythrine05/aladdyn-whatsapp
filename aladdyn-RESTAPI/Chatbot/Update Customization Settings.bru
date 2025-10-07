@@ -1,0 +1,54 @@
+meta {
+  name: Update Customization Settings
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/chatbot/customization/{{geniId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "headerBg": "bg-purple-900",
+    "headerText": "text-white",
+    "botName": "AI Assistant Pro",
+    "botStatus": "Online 24/7",
+    "botBubbleBg": "bg-purple-50",
+    "botBubbleText": "text-purple-900",
+    "userBubbleBg": "bg-gradient-to-br from-pink-500 to-purple-700",
+    "userBubbleText": "text-white",
+    "buttonBg": "from-pink-500 to-purple-700",
+    "buttonText": "text-white",
+    "buttonShadow": "shadow-purple-200",
+    "welcomeMessage": "Hello! I'm your AI assistant. How can I help you today?",
+    "borderRadius": "rounded-2xl",
+    "fontFamily": "font-mono"
+  }
+}
+
+docs {
+  # Update Chatbot Customization Settings
+  
+  Updates UI customization for a specific bot. All fields are optional.
+  
+  ## Path Parameter
+  - geniId: Bot/Agent identifier
+  
+  ## Request Body
+  Any subset of customization fields (all optional):
+  - Styling classes (Tailwind CSS)
+  - Text content (botName, welcomeMessage)
+  - Colors and gradients
+  
+  ## Response
+  Returns updated customization object with all fields.
+  
+  ## Notes
+  - Partial updates supported
+  - Only provided fields are updated
+  - Uses Tailwind CSS class names
+}
+

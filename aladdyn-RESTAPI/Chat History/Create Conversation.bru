@@ -1,0 +1,55 @@
+meta {
+  name: Create Conversation
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/chat-history/conversation
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "userId": "{{userId}}",
+    "geniId": "{{geniId}}",
+    "visitorId": "abc123def456",
+    "sessionId": "xyz789uvw012",
+    "title": "My Custom Conversation Title"
+  }
+}
+
+docs {
+  # Create New Conversation
+  
+  Manually creates a new conversation. Usually not needed as chat endpoint auto-creates.
+  
+  ## Required Fields
+  - userId: User identifier
+  - geniId: Bot/Agent identifier
+  - visitorId: Visitor fingerprint
+  - sessionId: Session identifier
+  
+  ## Optional Fields
+  - title: Conversation title (default: "New Conversation")
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "conversation": {
+      "id": "clxxxx1234567890",
+      "userId": "user123",
+      "geniId": "bot-001",
+      ...
+    }
+  }
+  ```
+  
+  ## Notes
+  - Chat API automatically creates conversations
+  - Use this for manual conversation management
+  - Title is usually auto-generated from first message
+}
+

@@ -1,0 +1,57 @@
+meta {
+  name: Chat with AI (New Conversation)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/agent/chat
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "geniId": "{{geniId}}",
+    "query": "What is machine learning?",
+    "limit": 5,
+    "screen": "1920x1080",
+    "language": "en-US"
+  }
+}
+
+docs {
+  # Chat with AI - New Conversation
+  
+  Initiates a new AI conversation using RAG (Retrieval Augmented Generation).
+  
+  ## Required Fields
+  - geniId: Bot/Agent identifier
+  - query: User's question
+  
+  ## Optional Fields
+  - limit: Number of relevant document chunks to retrieve (default: 3)
+  - screen: Screen resolution for visitor tracking
+  - language: User's language preference
+  
+  ## Response Format
+  Server-Sent Events (SSE) streaming:
+  
+  ```
+  data: {"type":"metadata","visitorId":"...","sessionId":"...","conversationId":"...","sources":[...]}
+  
+  data: {"type":"content","content":"Machine"}
+  data: {"type":"content","content":" learning"}
+  data: {"type":"content","content":" is"}
+  
+  data: {"type":"done"}
+  ```
+  
+  ## Features
+  - Streaming response for real-time user experience
+  - Automatic conversation creation
+  - Background chat history storage
+  - Visitor tracking integration
+  - Source attribution from retrieved documents
+}
+

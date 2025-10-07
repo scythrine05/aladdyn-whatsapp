@@ -1,0 +1,46 @@
+meta {
+  name: Get Current User
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  # Get Current User
+  
+  Retrieves information about the currently authenticated user.
+  
+  ## Authentication
+  Requires: Bearer token in Authorization header
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "user": {
+      "id": "user-123",
+      "email": "user@example.com",
+      "name": "John Doe",
+      "emailVerified": true,
+      "twoFactorEnabled": false,
+      "createdAt": "2025-01-01T00:00:00Z",
+      "updatedAt": "2025-10-07T10:00:00Z"
+    }
+  }
+  ```
+  
+  ## Features
+  - Returns full user profile
+  - Includes security settings (2FA status, email verification)
+  - Protected endpoint (requires authentication)
+}
+

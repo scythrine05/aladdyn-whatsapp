@@ -1,0 +1,53 @@
+meta {
+  name: Regenerate Backup Codes
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/auth/2fa/backup-codes
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  # Regenerate 2FA Backup Codes
+  
+  Generates new backup codes for 2FA recovery. Previous codes are invalidated.
+  
+  ## Authentication
+  Requires:
+  - Bearer token
+  - Email verified account
+  - 2FA must be enabled
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "backupCodes": [
+      "abc123def456",
+      "ghi789jkl012",
+      "mno345pqr678",
+      "stu901vwx234",
+      "yza567bcd890"
+    ]
+  }
+  ```
+  
+  ## Important
+  - Old backup codes are immediately invalidated
+  - Store new codes securely
+  - Each code can only be used once
+  - Used for account recovery if authenticator unavailable
+  
+  ## Use Cases
+  - Lost/used all backup codes
+  - Security best practice (periodic rotation)
+  - Suspected code compromise
+}
+
