@@ -32,9 +32,6 @@ pids
 # Coverage directory used by tools like istanbul
 coverage/
 
-# Scripts
-scripts/
-
 # nyc test coverage
 .nyc_output
 
