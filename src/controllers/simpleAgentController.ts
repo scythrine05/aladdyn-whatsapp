@@ -102,9 +102,12 @@ export class SimpleAgentController {
         conversationId,
       });
 
-      // Retrieve conversation history for context (last 5 messages)
+      // Find or create conversation
+      let activeConversationId = conversationId;
       let conversationHistory: Array<{ role: string; content: string }> = [];
+
       if (conversationId) {
+        // Retrieve conversation history for context (last 5 messages)
         try {
           const { getConversationHistory } = await import('../services/chatHistoryService');
           const history = await getConversationHistory(conversationId, 5);
@@ -123,6 +126,26 @@ export class SimpleAgentController {
           });
           // Continue without history - don't fail the request
         }
+      } else {
+        // Create new conversation
+        try {
+          const { findOrCreateConversation } = await import('../services/chatHistoryService');
+          activeConversationId = await findOrCreateConversation(
+            userId,
+            visitorId,
+            sessionId,
+            geniId,
+            query
+          );
+          logger.info('Created new conversation', { 
+            conversationId: activeConversationId,
+          });
+        } catch (createError) {
+          logger.error('Failed to create conversation', { 
+            error: createError,
+          });
+          // Continue without conversationId - don't fail the request
+        }
       }
 
       // Search for relevant documents
@@ -136,7 +159,7 @@ export class SimpleAgentController {
           visitorId,
           sessionId,
           userId,
-          conversationId,
+          conversationId: activeConversationId,
         });
         return;
       }
@@ -196,7 +219,7 @@ export class SimpleAgentController {
         type: 'metadata',
         userId,
         sessionId,
-        conversationId,
+        conversationId: activeConversationId,
         sources,
       })}\n\n`);
 
@@ -241,7 +264,7 @@ export class SimpleAgentController {
           timestamp: new Date().toISOString(),
           chunksUsed: searchResults.resultsCount,
         },
-        conversationId,
+        conversationId: activeConversationId,
       });
 
     } catch (error) {
