@@ -7,6 +7,13 @@ import { Request, Response } from 'express';
 import OpenAI from 'openai';
 import { createLogger } from '../utils/logger.js';
 import { vectorServiceClient } from '../services/vectorServiceClient.js';
+import { getClientInfo } from '../lib/ip.js';
+import {
+  generateVisitorId,
+  generateSessionId,
+  generateVisitId,
+} from '../utils/visitor.js';
+import { saveMessagesBackground } from '../services/chatHistoryService.js';
 
 const logger = createLogger({ service: 'simple-agent-controller' });
 
@@ -50,32 +57,86 @@ export class SimpleAgentController {
   };
 
   /**
-   * Chat with AI using RAG
+   * Chat with AI using RAG with visitor tracking and chat history
    * POST /api/agent/chat
    */
   public chat = async (req: Request, res: Response): Promise<void> => {
     try {
-      const { userId, query, limit = 3 } = req.body;
+      const { geniId, query, limit = 3, conversationId } = req.body;
 
       // Validate required fields
-      if (!userId || !query) {
+      if (!geniId || !query) {
         res.status(400).json({
           success: false,
-          error: 'userId and query are required',
+          error: 'userId, geniId, and query are required',
         });
         return;
       }
 
-      logger.info('Chat request', { userId, query, limit });
+      // Get client info for visitor tracking
+      const requestLike = {
+        headers: {
+          get: (name: string) => req.get(name) || null,
+        },
+      } as any;
+
+      const { ip, userAgent } = await getClientInfo(requestLike, req.body);
+
+      // Generate visitor tracking IDs
+      const visitorId = generateVisitorId(ip, userAgent, {
+        screen: req.body.screen,
+        language: req.body.language || req.get('accept-language'),
+      });
+
+      const websiteId = process.env.WEBSITE_ID || 'default';
+      const sessionId = generateSessionId(websiteId, visitorId);
+      const userId = generateVisitId(sessionId);
+
+      logger.info('Chat request', { 
+        userId,
+        geniId,
+        visitorId,
+        sessionId,
+        query,
+        limit,
+        conversationId,
+      });
+
+      // Retrieve conversation history for context (last 5 messages)
+      let conversationHistory: Array<{ role: string; content: string }> = [];
+      if (conversationId) {
+        try {
+          const { getConversationHistory } = await import('../services/chatHistoryService');
+          const history = await getConversationHistory(conversationId, 5);
+          conversationHistory = history.map(msg => ({
+            role: msg.role as 'user' | 'assistant',
+            content: msg.content,
+          }));
+          logger.info('Retrieved conversation history', { 
+            conversationId,
+            messageCount: conversationHistory.length,
+          });
+        } catch (historyError) {
+          logger.warn('Failed to retrieve conversation history', { 
+            conversationId,
+            error: historyError,
+          });
+          // Continue without history - don't fail the request
+        }
+      }
 
       // Search for relevant documents
-      const searchResults = await vectorServiceClient.search(userId, query, limit);
+      const searchResults = await vectorServiceClient.search(geniId, query, limit);
 
       if (!searchResults.success || searchResults.resultsCount === 0) {
         res.status(200).json({
           success: true,
           response: "I don't have enough information to answer that question based on your documents.",
           sources: [],
+          visitorId,
+          sessionId,
+          userId,
+          conversationId,
         });
         return;
       }
@@ -86,7 +147,8 @@ export class SimpleAgentController {
         .join('\n\n');
 
       logger.info('Retrieved context', { 
-        userId, 
+        userId,
+        geniId,
         chunksCount: searchResults.resultsCount 
       });
 
@@ -95,38 +157,57 @@ export class SimpleAgentController {
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
 
+      // Build messages array with conversation history
+      const messages: Array<any> = [
+        {
+          role: 'system',
+          content: `You are a helpful AI assistant. Answer questions based on the following context from the user's documents. If the answer is not in the context, say so politely.\n\nContext:\n${context}`,
+        },
+      ];
+
+      // Add conversation history for context
+      if (conversationHistory.length > 0) {
+        messages.push(...conversationHistory);
+      }
+
+      // Add current user query
+      messages.push({
+        role: 'user',
+        content: query,
+      });
+
       // Generate streaming response using OpenAI
       const stream = await openai.chat.completions.create({
         model: 'gpt-4o-mini',
-        messages: [
-          {
-            role: 'system',
-            content: `You are a helpful AI assistant. Answer questions based on the following context from the user's documents. If the answer is not in the context, say so politely.\n\nContext:\n${context}`,
-          },
-          {
-            role: 'user',
-            content: query,
-          },
-        ],
+        messages,
         temperature: 0.7,
         max_tokens: 1000,
         stream: true,
       });
 
       // Send metadata first
+      const sources = searchResults.results.map(r => ({
+        text: r.text.substring(0, 200) + '...',
+        score: r.score,
+        chunkIndex: r.chunkIndex,
+      }));
+
       res.write(`data: ${JSON.stringify({ 
         type: 'metadata',
-        sources: searchResults.results.map(r => ({
-          text: r.text.substring(0, 200) + '...',
-          score: r.score,
-          chunkIndex: r.chunkIndex,
-        }))
+        userId,
+        sessionId,
+        conversationId,
+        sources,
       })}\n\n`);
+
+      // Collect the full response for history storage
+      let fullResponse = '';
 
       // Stream the response
       for await (const chunk of stream) {
         const content = chunk.choices[0]?.delta?.content || '';
         if (content) {
+          fullResponse += content;
           res.write(`data: ${JSON.stringify({ 
             type: 'content',
             content 
@@ -138,7 +219,31 @@ export class SimpleAgentController {
       res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
       res.end();
 
-      logger.info('Chat response completed', { userId });
+      logger.info('Chat response completed', { 
+        userId,
+        geniId,
+        visitorId,
+      });
+
+      // Save chat history in background (non-blocking)
+      saveMessagesBackground({
+        userId,
+        visitorId,
+        sessionId,
+        geniId,
+        userMessage: query,
+        assistantMessage: fullResponse,
+        sources: searchResults.results,
+        metadata: {
+          geniId,
+          userId,
+          model: 'gpt-4o-mini',
+          timestamp: new Date().toISOString(),
+          chunksUsed: searchResults.resultsCount,
+        },
+        conversationId,
+      });
+
     } catch (error) {
       logger.error('Error generating chat response', { error });
 

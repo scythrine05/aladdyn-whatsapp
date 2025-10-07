@@ -159,3 +159,94 @@ model ChatMessage {
 
   @@map("chat_messages")
 }
+
+// New chat history models
+model Conversation {
+  id          String   @id @default(cuid())
+  userId      String
+  visitorId   String
+  sessionId   String
+  geniId      String   // Agent/Bot ID
+  title       String?  // Auto-generated from first message
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lastMessageAt DateTime @default(now())
+  
+  messages    Message[]
+
+  @@index([userId, visitorId])
+  @@index([geniId, visitorId])
+  @@index([sessionId])
+  @@index([lastMessageAt])
+  @@map("conversations")
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String   // 'user' or 'assistant'
+  content        String   @db.Text
+  sources        Json?    // Retrieved context sources
+  metadata       Json?    // Additional data (model, tokens, etc.)
+  createdAt      DateTime @default(now())
+  
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+// Chatbot customization settings
+model ChatbotCustomization {
+  id            String   @id @default(cuid())
+  geniId        String   @unique
+  
+  // Header customization
+  headerBg      String   @default("bg-blue-900")
+  headerText    String   @default("text-white")
+  botName       String   @default("AI Assistant")
+  botStatus     String   @default("Always online")
+  
+  // Message bubbles
+  botBubbleBg   String   @default("bg-blue-50")
+  botBubbleText String   @default("text-blue-900")
+  userBubbleBg  String   @default("bg-gradient-to-br from-green-500 to-green-700")
+  userBubbleText String  @default("text-white")
+  
+  // Background
+  bgFrom        String   @default("from-blue-50")
+  bgTo          String   @default("to-purple-50")
+  
+  // Typography
+  fontSize      String   @default("text-base")
+  fontFamily    String   @default("font-sans")
+  
+  // Avatars
+  botAvatar     String   @default("from-blue-500 to-cyan-500")
+  userAvatar    String   @default("from-green-600 to-emerald-600")
+  
+  // Input field
+  inputBg       String   @default("bg-white")
+  inputBorder   String   @default("border-blue-300")
+  inputText     String   @default("text-gray-900")
+  inputPlaceholder String @default("text-gray-500")
+  
+  // Button
+  buttonBg      String   @default("from-green-500 to-green-700")
+  buttonText    String   @default("text-white")
+  buttonShadow  String   @default("shadow-green-200")
+  buttonHover   String   @default("hover:from-green-600 hover:to-green-800")
+  
+  // Border and shadows
+  borderRadius  String   @default("rounded-xl")
+  shadow        String   @default("shadow-lg")
+  
+  // Welcome message
+  welcomeMessage String  @default("Hi! How can I help you today?") @db.Text
+  
+  // Timestamps
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@map("chatbot_customizations")
+}

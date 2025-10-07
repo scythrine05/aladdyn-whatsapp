@@ -98,23 +98,25 @@ Content-Type: application/json
 ### 2. Chat with AI (RAG - Streaming)
 ### ============================================
 
-### Chat - Basic query
+### Chat - Basic query (with visitor tracking & chat history)
 POST {{baseUrl}}/api/agent/chat
 Content-Type: application/json
 
 {
-  "userId": "{{userId}}",
+  "geniId": "agent-demo-001",
   "query": "What is machine learning?",
   "limit": 3
 }
 
 ### Expected Response (Server-Sent Events):
-# data: {"type":"metadata","sources":[...]}
+# data: {"type":"metadata","sources":[...],"visitorId":"abc123...","sessionId":"xyz789..."}
 # 
 # data: {"type":"content","content":"Machine learning is..."}
 # data: {"type":"content","content":" a subset of..."}
 # ...
 # data: {"type":"done"}
+# 
+# Note: Chat history is stored in background with visitor tracking
 
 ###
 
@@ -123,7 +125,7 @@ POST {{baseUrl}}/api/agent/chat
 Content-Type: application/json
 
 {
-  "userId": "{{userId}}",
+  "geniId": "agent-demo-001",
   "query": "What are cloud computing services?",
   "limit": 2
 }
@@ -135,7 +137,7 @@ POST {{baseUrl}}/api/agent/chat
 Content-Type: application/json
 
 {
-  "userId": "{{userId}}",
+  "geniId": "agent-demo-002",
   "query": "Explain the benefits of artificial intelligence in healthcare",
   "limit": 5
 }
@@ -287,7 +289,7 @@ POST {{baseUrl}}/api/agent/chat
 Content-Type: application/json
 
 {
-  "userId": "demo-user",
+  "geniId": "demo-agent",
   "query": "What is the difference between AI and machine learning?",
   "limit": 5
 }
@@ -298,6 +300,81 @@ Content-Type: application/json
 DELETE {{baseUrl}}/api/agent/documents/demo-user
 
 ### ============================================
+### 6. Chat History API
+### ============================================
+
+### Get all conversations for a user (visitor)
+GET {{baseUrl}}/api/chat-history/conversations/{{userId}}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "userId": "user123",
+#   "conversations": [
+#     {
+#       "id": "conv-uuid",
+#       "agentId": "agent-demo-001",
+#       "title": "What is machine learning?",
+#       "messageCount": 4,
+#       "lastMessageAt": "2024-01-15T10:30:00Z",
+#       "createdAt": "2024-01-15T10:00:00Z"
+#     }
+#   ]
+# }
+
+###
+
+### Get full conversation with messages
+GET {{baseUrl}}/api/chat-history/CONVERSATION_ID_HERE
+
+### Example:
+# GET {{baseUrl}}/api/chat-history/clx1234567890abcdef
+
+### Expected Response:
+# {
+#   "success": true,
+#   "conversation": {
+#     "id": "conv-uuid",
+#     "userId": "user123",
+#     "agentId": "agent-demo-001",
+#     "title": "What is machine learning?",
+#     "messageCount": 4,
+#     "messages": [
+#       {
+#         "id": "msg-uuid-1",
+#         "role": "user",
+#         "content": "What is machine learning?",
+#         "createdAt": "2024-01-15T10:00:00Z"
+#       },
+#       {
+#         "id": "msg-uuid-2",
+#         "role": "assistant",
+#         "content": "Machine learning is...",
+#         "metadata": {
+#           "sources": [...]
+#         },
+#         "createdAt": "2024-01-15T10:00:05Z"
+#       }
+#     ]
+#   }
+# }
+
+###
+
+### Get only messages from a conversation
+GET {{baseUrl}}/api/chat-history/CONVERSATION_ID_HERE/messages
+
+### Example:
+# GET {{baseUrl}}/api/chat-history/clx1234567890abcdef/messages
+
+### Expected Response:
+# {
+#   "success": true,
+#   "conversationId": "conv-uuid",
+#   "messages": [...]
+# }
+
+### ============================================
 ### Notes
 ### ============================================
 # 
@@ -306,5 +383,8 @@ DELETE {{baseUrl}}/api/agent/documents/demo-user
 # 3. Set VECTOR_SERVICE_URL in .env (default: http://localhost:3000)
 # 4. Chat endpoint returns Server-Sent Events (streaming)
 # 5. All responses are JSON except /chat which streams
+# 6. Chat history is stored automatically with visitor tracking
+# 7. Conversations are created per userId + agentId (geniId)
+# 8. First message becomes the conversation title (truncated to 100 chars)
 # 
 ### ============================================

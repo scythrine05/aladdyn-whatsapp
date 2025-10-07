@@ -14,6 +14,8 @@ import authRoutes from './routes/auth.js';
 import healthRoutes from './routes/health.js';
 import agentRoutes from './routes/agent-simple.js';
 import whoamiRoutes from './routes/whoami.js';
+import chatHistoryRoutes from './routes/chatHistory.js';
+import chatbotRoutes from './routes/chatbot.js';
 
 // Middleware
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -118,6 +120,8 @@ app.use('/api/user', authRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/agent', agentRoutes);
 app.use('/api/whoami', whoamiRoutes);
+app.use('/api/chat-history', chatHistoryRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 
 // Sentry test endpoint

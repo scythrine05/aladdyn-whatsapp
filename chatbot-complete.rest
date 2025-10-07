@@ -1,0 +1,428 @@
+### ============================================
+### CHATBOT API - Complete Production System
+### ============================================
+### Features:
+### - Visitor tracking with fingerprinting
+### - Conversation management with pagination
+### - Chat history with context (last 5 messages)
+### - Customizable UI styling per bot (geniId)
+### - Background message storage
+### - Production-ready endpoints
+### ============================================
+
+### Variables
+@baseUrl = http://localhost:3050
+@userId = user-demo-123
+@geniId = bot-support-001
+@conversationId = clxxxx1234567890
+
+### ============================================
+### 1. CHATBOT INITIALIZATION (First Call)
+### ============================================
+
+### Initialize chatbot - New or returning visitor
+### This should be the FIRST API call when chatbot loads
+POST {{baseUrl}}/api/chatbot/init
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "geniId": "{{geniId}}",
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+### Expected Response (New Visitor):
+# {
+#   "success": true,
+#   "visitor": {
+#     "visitorId": "abc123def456...",
+#     "sessionId": "xyz789uvw012...",
+#     "isNew": true
+#   },
+#   "customization": {
+#     "headerBg": "bg-blue-900",
+#     "headerText": "text-white",
+#     "botName": "Support Bot",
+#     "botStatus": "Always online",
+#     "botBubbleBg": "bg-blue-50",
+#     "botBubbleText": "text-blue-900",
+#     "userBubbleBg": "bg-gradient-to-br from-green-500 to-green-700",
+#     "userBubbleText": "text-white",
+#     "buttonBg": "from-green-500 to-green-700",
+#     "buttonText": "text-white",
+#     "borderRadius": "rounded-xl"
+#   },
+#   "welcomeMessage": "Hi! How can I help you today?",
+#   "conversations": []
+# }
+
+### Expected Response (Returning Visitor - with last 10 conversations):
+# {
+#   "success": true,
+#   "visitor": {
+#     "visitorId": "abc123def456...",
+#     "sessionId": "xyz789uvw012...",
+#     "isNew": false
+#   },
+#   "customization": { ... },
+#   "conversations": [
+#     {
+#       "id": "conv-uuid-1",
+#       "title": "What is machine learning?",
+#       "messageCount": 6,
+#       "lastMessageAt": "2025-10-07T10:30:00Z",
+#       "createdAt": "2025-10-07T10:00:00Z",
+#       "messages": [
+#         {
+#           "id": "msg-1",
+#           "role": "user",
+#           "content": "What is machine learning?",
+#           "createdAt": "2025-10-07T10:00:00Z"
+#         },
+#         {
+#           "id": "msg-2",
+#           "role": "assistant",
+#           "content": "Machine learning is a subset of AI...",
+#           "createdAt": "2025-10-07T10:00:05Z"
+#         }
+#         // Last 20 messages (10 exchanges) per conversation
+#       ]
+#     },
+#     // ... up to 10 most recent conversations
+#   ]
+# }
+
+###
+
+### ============================================
+### 2. CHAT (Streaming with Context)
+### ============================================
+
+### Chat - Start new conversation (no conversationId)
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "geniId": "{{geniId}}",
+  "query": "What is machine learning?",
+  "limit": 5,
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+### Streaming Response Format:
+# data: {"type":"metadata","visitorId":"abc...","sessionId":"xyz...","sources":[...]}
+# 
+# data: {"type":"content","content":"Machine"}
+# data: {"type":"content","content":" learning"}
+# data: {"type":"content","content":" is"}
+# 
+# data: {"type":"done"}
+
+###
+
+### Chat - Continue existing conversation (with conversationId)
+### Automatically includes last 5 messages from this conversation for context
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "geniId": "{{geniId}}",
+  "query": "Can you explain that in simpler terms?",
+  "limit": 5,
+  "conversationId": "{{conversationId}}",
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+###
+
+### ============================================
+### 3. CONVERSATION MANAGEMENT
+### ============================================
+
+### Create new conversation manually
+POST {{baseUrl}}/api/chat-history/conversation
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "geniId": "{{geniId}}",
+  "visitorId": "abc123def456...",
+  "sessionId": "xyz789uvw012...",
+  "title": "My Custom Conversation Title"
+}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "conversationId": "clxxxx1234567890"
+# }
+
+###
+
+### Get user's conversations (last 10 recent)
+GET {{baseUrl}}/api/chat-history/conversations?userId={{userId}}&visitorId=abc123...&limit=10
+
+### Expected Response:
+# {
+#   "success": true,
+#   "conversations": [
+#     {
+#       "id": "conv-1",
+#       "title": "What is machine learning?",
+#       "messageCount": 8,
+#       "lastMessageAt": "2025-10-07T10:30:00Z",
+#       "lastMessage": {
+#         "content": "Thank you for the explanation!",
+#         "role": "user",
+#         "createdAt": "2025-10-07T10:30:00Z"
+#       }
+#     },
+#     // ... 9 more conversations
+#   ]
+# }
+
+###
+
+### Get single conversation with PAGINATION
+### Gets messages with cursor-based pagination
+GET {{baseUrl}}/api/chat-history/conversation/{{conversationId}}?limit=20&cursor=msg-xyz123
+
+### Query Parameters:
+### - limit: Number of messages to return (default: 50, max: 100)
+### - cursor: Message ID to start from (for pagination)
+### - order: 'asc' or 'desc' (default: 'asc')
+
+### Expected Response:
+# {
+#   "success": true,
+#   "conversation": {
+#     "id": "conv-1",
+#     "title": "What is machine learning?",
+#     "userId": "user-123",
+#     "geniId": "bot-001",
+#     "createdAt": "2025-10-07T10:00:00Z",
+#     "lastMessageAt": "2025-10-07T10:30:00Z"
+#   },
+#   "messages": [
+#     {
+#       "id": "msg-1",
+#       "role": "user",
+#       "content": "What is machine learning?",
+#       "createdAt": "2025-10-07T10:00:00Z"
+#     },
+#     {
+#       "id": "msg-2",
+#       "role": "assistant",
+#       "content": "Machine learning is...",
+#       "sources": [...],
+#       "createdAt": "2025-10-07T10:00:05Z"
+#     }
+#     // ... more messages
+#   ],
+#   "pagination": {
+#     "hasMore": true,
+#     "nextCursor": "msg-xyz789",
+#     "total": 50
+#   }
+# }
+
+###
+
+### Delete a conversation
+DELETE {{baseUrl}}/api/chat-history/conversation/{{conversationId}}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "message": "Conversation deleted successfully"
+# }
+
+###
+
+### ============================================
+### 4. CHATBOT CUSTOMIZATION
+### ============================================
+
+### Get customization settings for a bot
+GET {{baseUrl}}/api/chatbot/customization/{{geniId}}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "customization": {
+#     "geniId": "bot-support-001",
+#     "headerBg": "bg-blue-900",
+#     "headerText": "text-white",
+#     "botName": "Support Bot",
+#     "botStatus": "Always online",
+#     "botBubbleBg": "bg-blue-50",
+#     "botBubbleText": "text-blue-900",
+#     "userBubbleBg": "bg-gradient-to-br from-green-500 to-green-700",
+#     "userBubbleText": "text-white",
+#     "bgFrom": "from-blue-50",
+#     "bgTo": "to-purple-50",
+#     "fontSize": "text-base",
+#     "fontFamily": "font-sans",
+#     "botAvatar": "from-blue-500 to-cyan-500",
+#     "userAvatar": "from-green-600 to-emerald-600",
+#     "inputBg": "bg-white",
+#     "inputBorder": "border-blue-300",
+#     "inputText": "text-gray-900",
+#     "inputPlaceholder": "text-gray-500",
+#     "buttonBg": "from-green-500 to-green-700",
+#     "buttonText": "text-white",
+#     "buttonShadow": "shadow-green-200",
+#     "buttonHover": "hover:from-green-600 hover:to-green-800",
+#     "borderRadius": "rounded-xl",
+#     "shadow": "shadow-lg",
+#     "welcomeMessage": "Hi! How can I help you today?"
+#   }
+# }
+
+###
+
+### Update customization settings
+PUT {{baseUrl}}/api/chatbot/customization/{{geniId}}
+Content-Type: application/json
+
+{
+  "headerBg": "bg-purple-900",
+  "headerText": "text-white",
+  "botName": "AI Assistant Pro",
+  "botStatus": "Online 24/7",
+  "botBubbleBg": "bg-purple-50",
+  "botBubbleText": "text-purple-900",
+  "userBubbleBg": "bg-gradient-to-br from-pink-500 to-purple-700",
+  "userBubbleText": "text-white",
+  "buttonBg": "from-pink-500 to-purple-700",
+  "buttonText": "text-white",
+  "buttonShadow": "shadow-purple-200",
+  "welcomeMessage": "Hello! I'm your AI assistant. How can I help you today?",
+  "borderRadius": "rounded-2xl",
+  "fontFamily": "font-mono"
+}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "customization": {
+#     "geniId": "bot-support-001",
+#     "headerBg": "bg-purple-900",
+#     ... (all updated fields)
+#   }
+# }
+
+###
+
+### ============================================
+### 5. COMPLETE FLOW EXAMPLE
+### ============================================
+
+### Step 1: Initialize Chatbot (First time user opens chatbot)
+POST {{baseUrl}}/api/chatbot/init
+Content-Type: application/json
+
+{
+  "userId": "new-user-456",
+  "geniId": "bot-support-001",
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+### Step 2: User asks first question (creates new conversation automatically)
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "userId": "new-user-456",
+  "geniId": "bot-support-001",
+  "query": "What features do you offer?",
+  "limit": 5,
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+### Step 3: User asks follow-up question (uses conversationId from metadata)
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "userId": "new-user-456",
+  "geniId": "bot-support-001",
+  "query": "Tell me more about the pricing",
+  "limit": 5,
+  "conversationId": "clxxxx-from-step2-metadata",
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+### Step 4: User returns later - Initialize again (gets all previous conversations)
+POST {{baseUrl}}/api/chatbot/init
+Content-Type: application/json
+
+{
+  "userId": "new-user-456",
+  "geniId": "bot-support-001",
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+### Step 5: Load specific conversation with pagination
+GET {{baseUrl}}/api/chat-history/conversation/clxxxx-conversation-id?limit=50
+
+### Step 6: Continue conversation
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "userId": "new-user-456",
+  "geniId": "bot-support-001",
+  "query": "I have another question about features",
+  "limit": 5,
+  "conversationId": "clxxxx-conversation-id",
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+###
+
+### ============================================
+### PRODUCTION NOTES
+### ============================================
+### 
+### 1. VISITOR TRACKING:
+###    - visitorId: Persistent fingerprint (IP + UA + Screen + Language)
+###    - sessionId: Monthly session ID (for MAU tracking)
+###    - visitId: Hourly visit ID (for page views)
+###
+### 2. CONVERSATION CONTEXT:
+###    - Last 5 messages automatically included in chat
+###    - Improves response relevance
+###    - No manual context management needed
+###
+### 3. CHAT HISTORY STORAGE:
+###    - Background storage (non-blocking)
+###    - Stored with userId, geniId, and visitorId
+###    - Supports multiple bots per user
+###
+### 4. CUSTOMIZATION:
+###    - Per-bot styling (geniId)
+###    - Tailwind CSS classes
+###    - Welcome message per bot
+###
+### 5. PAGINATION:
+###    - Cursor-based for conversations
+###    - Time-based ordering
+###    - Efficient for large datasets
+###
+### 6. RATE LIMITING:
+###    - Applied to all endpoints
+###    - Per-IP tracking
+###    - Bot detection included
+###
+### ============================================

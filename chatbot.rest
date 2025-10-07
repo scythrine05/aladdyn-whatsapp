@@ -1,0 +1,291 @@
+### CHATBOT API DOCUMENTATION
+### Base URL: http://localhost:3050
+### Note: userId removed - using visitorId from screen+language+IP
+
+@baseUrl = http://localhost:3050
+@geniId = bot-support-001
+@conversationId = conv-abc123
+
+### ============================================
+### 1. INITIALIZE CHATBOT
+### ============================================
+
+POST {{baseUrl}}/api/chatbot/init
+Content-Type: application/json
+
+{
+  "geniId": "{{geniId}}",
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+# Response (New Visitor):
+# {
+#   "success": true,
+#   "visitor": {
+#     "visitorId": "abc123def456",
+#     "sessionId": "xyz789uvw012",
+#     "isNew": true
+#   },
+#   "customization": {
+#     "headerBg": "bg-blue-900",
+#     "botName": "Support Bot",
+#     "welcomeMessage": "Hi! How can I help you today?"
+#   },
+#   "conversations": []
+# }
+
+# Response (Returning Visitor):
+# {
+#   "success": true,
+#   "visitor": {
+#     "visitorId": "abc123def456",
+#     "sessionId": "xyz789uvw012",
+#     "isNew": false
+#   },
+#   "customization": { ... },
+#   "conversations": [
+#     {
+#       "id": "conv-123",
+#       "title": "What is ML?",
+#       "messageCount": 6,
+#       "messages": [ ... ]
+#     }
+#   ]
+# }
+
+###
+
+### ============================================
+### 2. CHAT - NEW CONVERSATION
+### ============================================
+
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "geniId": "{{geniId}}",
+  "query": "What is machine learning?",
+  "limit": 5,
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+# Response (SSE Stream):
+# data: {"type":"metadata","visitorId":"abc123","sessionId":"xyz789","conversationId":"conv-123","sources":[...]}
+#
+# data: {"type":"content","content":"Machine"}
+# data: {"type":"content","content":" learning"}
+# data: {"type":"content","content":" is"}
+#
+# data: {"type":"done"}
+
+###
+
+### ============================================
+### 3. CHAT - CONTINUE CONVERSATION
+### ============================================
+
+POST {{baseUrl}}/api/agent/chat
+Content-Type: application/json
+
+{
+  "geniId": "{{geniId}}",
+  "query": "Explain in simpler terms",
+  "conversationId": "{{conversationId}}",
+  "limit": 5,
+  "screen": "1920x1080",
+  "language": "en-US"
+}
+
+# Response (SSE Stream with Context):
+# data: {"type":"metadata","visitorId":"abc123","sessionId":"xyz789","conversationId":"conv-123","contextMessagesCount":5}
+#
+# data: {"type":"content","content":"Let"}
+# data: {"type":"content","content":" me"}
+# data: {"type":"content","content":" simplify"}
+#
+# data: {"type":"done"}
+
+###
+
+### ============================================
+### 4. GET CONVERSATIONS
+### ============================================
+
+GET {{baseUrl}}/api/chat-history/conversations?geniId={{geniId}}&limit=10
+
+# Response:
+# {
+#   "conversations": [
+#     {
+#       "id": "conv-123",
+#       "title": "What is ML?",
+#       "createdAt": "2025-01-07T12:00:00Z",
+#       "messageCount": 6,
+#       "lastMessage": "Machine learning is..."
+#     },
+#     {
+#       "id": "conv-124",
+#       "title": "Python Tutorial",
+#       "createdAt": "2025-01-06T15:30:00Z",
+#       "messageCount": 12,
+#       "lastMessage": "Let's start with basics..."
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": "conv-124",
+#     "hasMore": true
+#   }
+# }
+
+###
+
+### ============================================
+### 5. GET CONVERSATION
+### ============================================
+
+GET {{baseUrl}}/api/chat-history/conversation/{{conversationId}}?limit=50
+
+# Response:
+# {
+#   "conversation": {
+#     "id": "conv-123",
+#     "title": "What is ML?",
+#     "createdAt": "2025-01-07T12:00:00Z",
+#     "messages": [
+#       {
+#         "id": "msg-1",
+#         "role": "user",
+#         "content": "What is machine learning?",
+#         "createdAt": "2025-01-07T12:00:00Z"
+#       },
+#       {
+#         "id": "msg-2",
+#         "role": "assistant",
+#         "content": "Machine learning is a subset of AI...",
+#         "sources": ["https://example.com/ml"],
+#         "createdAt": "2025-01-07T12:00:05Z"
+#       }
+#     ]
+#   },
+#   "pagination": {
+#     "nextCursor": "msg-2",
+#     "hasMore": false
+#   }
+# }
+
+###
+
+### ============================================
+### 6. DELETE CONVERSATION
+### ============================================
+
+DELETE {{baseUrl}}/api/chat-history/conversation/{{conversationId}}
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Conversation deleted successfully"
+# }
+
+###
+
+### ============================================
+### 7. GET CUSTOMIZATION
+### ============================================
+
+GET {{baseUrl}}/api/chatbot/customization/{{geniId}}
+
+# Response:
+# {
+#   "customization": {
+#     "geniId": "geni-abc123",
+#     "headerBg": "bg-blue-900",
+#     "botName": "Support Bot",
+#     "botAvatar": "https://i.pravatar.cc/150?img=1",
+#     "userAvatar": "https://i.pravatar.cc/150?img=2",
+#     "chatBg": "bg-gradient-to-br from-gray-900 to-black",
+#     "botBubbleBg": "bg-gradient-to-br from-blue-600 to-cyan-600",
+#     "userBubbleBg": "bg-gradient-to-br from-purple-600 to-pink-600",
+#     "buttonBg": "from-blue-500 to-cyan-500",
+#     "welcomeMessage": "Hi! How can I help you today?",
+#     "placeholder": "Type your message...",
+#     "borderRadius": "rounded-xl"
+#   }
+# }
+
+###
+
+### ============================================
+### 8. UPDATE CUSTOMIZATION
+### ============================================
+
+PUT {{baseUrl}}/api/chatbot/customization/{{geniId}}
+Content-Type: application/json
+
+{
+  "headerBg": "bg-purple-900",
+  "botName": "AI Assistant Pro",
+  "userBubbleBg": "bg-gradient-to-br from-pink-500 to-purple-700",
+  "buttonBg": "from-pink-500 to-purple-700",
+  "welcomeMessage": "Hello! How can I help?",
+  "borderRadius": "rounded-2xl"
+}
+
+# Response:
+# {
+#   "success": true,
+#   "customization": {
+#     "geniId": "geni-abc123",
+#     "headerBg": "bg-purple-900",
+#     "botName": "AI Assistant Pro",
+#     "userBubbleBg": "bg-gradient-to-br from-pink-500 to-purple-700",
+#     "buttonBg": "from-pink-500 to-purple-700",
+#     "welcomeMessage": "Hello! How can I help?",
+#     "borderRadius": "rounded-2xl",
+#     "updatedAt": "2025-01-07T12:30:00Z"
+#   }
+# }
+
+###
+
+### ============================================
+### 9. VISITOR TRACKING
+### ============================================
+
+POST {{baseUrl}}/api/whoami
+Content-Type: application/json
+
+{
+  "screen": {
+    "width": 1920,
+    "height": 1080
+  },
+  "language": "en-US"
+}
+
+# Response:
+# {
+#   "visitorId": "abc123def456ghi789jkl012",
+#   "sessionId": "xyz789uvw012rst345mno678",
+#   "visitId": "visit-2025-01-07-12",
+#   "timestamp": "2025-01-07T12:00:00.000Z",
+#   "location": {
+#     "city": "San Francisco",
+#     "country": "United States",
+#     "countryCode": "US",
+#     "region": "California",
+#     "timezone": "America/Los_Angeles",
+#     "latitude": 37.7749,
+#     "longitude": -122.4194
+#   },
+#   "device": {
+#     "browser": "Chrome",
+#     "os": "macOS",
+#     "type": "desktop"
+#   },
+#   "isBot": false
+# }
+
+###
