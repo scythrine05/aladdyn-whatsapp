@@ -1,0 +1,59 @@
+meta {
+  name: Update Prompt
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/prompts/{{promptId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  {
+    "value": "You are an updated AI assistant for customer support with enhanced capabilities.",
+    "is_template": true,
+    "website_type": "enterprise",
+    "qualities": [
+      {
+        "value": "Be professional, courteous, and empathetic",
+        "is_template": true
+      },
+      {
+        "value": "Provide accurate and detailed information",
+        "is_template": true
+      },
+      {
+        "value": "Follow up to ensure customer satisfaction",
+        "is_template": true
+      }
+    ]
+  }
+}
+
+tests {
+  test("Status is 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  
+  test("Response has success true", function() {
+    expect(res.getBody().success).to.equal(true);
+  });
+  
+  test("Response contains updated prompt", function() {
+    const body = res.getBody();
+    expect(body.data).to.have.property('id');
+    expect(body.data.value).to.include("updated AI assistant");
+  });
+  
+  test("Updated prompt has new qualities", function() {
+    const body = res.getBody();
+    expect(body.data.qualities).to.be.an('array');
+    expect(body.data.qualities).to.have.length(3);
+  });
+}

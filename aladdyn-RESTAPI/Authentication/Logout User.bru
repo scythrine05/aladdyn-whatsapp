@@ -1,0 +1,30 @@
+meta {
+  name: Logout User
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/auth/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+tests {
+  test("Status is 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  
+  test("Response has success true", function() {
+    expect(res.getBody().success).to.equal(true);
+  });
+  
+  test("Response contains logout message", function() {
+    const body = res.getBody();
+    expect(body.message).to.include("Logged out successfully");
+  });
+}

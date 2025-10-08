@@ -1,0 +1,33 @@
+meta {
+  name: Create Prompt
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/prompts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  {
+    "value": "You are a helpful AI assistant.",
+    "is_template": false,
+    "website_type": "enterprise",
+    "qualities": [
+      {
+        "value": "Be helpful",
+        "is_template": false
+      }
+    ]
+  }
+}
+
+vars:post-response {
+  promptId: res.body.data.id
+}

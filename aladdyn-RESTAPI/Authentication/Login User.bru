@@ -1,0 +1,43 @@
+meta {
+  name: Login User
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "test@example.com",
+    "password": "password123"
+  }
+}
+
+vars:post-response {
+  authToken: res.body.data.token
+}
+
+tests {
+  test("Status is 200", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+  
+  test("Response has success true", function() {
+    expect(res.getBody().success).to.equal(true);
+  });
+  
+  test("Response contains user and token", function() {
+    const body = res.getBody();
+    expect(body.data).to.have.property('user');
+    expect(body.data).to.have.property('token');
+  });
+  
+  test("Token is not empty", function() {
+    const body = res.getBody();
+    expect(body.data.token).to.not.be.empty;
+  });
+}
