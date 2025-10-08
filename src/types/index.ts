@@ -93,3 +93,44 @@ export interface HealthCheck {
     auth: 'up' | 'down';
   };
 }
+
+export interface Genie {
+  id: string;
+  websiteId: string;
+  websiteUrl: string;
+  name?: string;
+  type: 'onboarding' | 'normal';
+  stage: 1 | 2 | 3 | 4 | 5;
+  website_type: 'enterprise' | 'E-commerce';
+  status: string;
+  createdAt: Date;
+  updatedAt: Date;
+  userId?: string;
+}
+
+export interface Prompt {
+  id: string;
+  genieId: string;
+  value: string;
+  is_template: boolean;
+  website_type: 'enterprise' | 'E-commerce';
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Quality {
+  id: string;
+  promptId: string;
+  value: string;
+  is_template: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Styling {
+  id: string;
+  genieId: string;
+  value: string;
+  createdAt: Date;
+  updatedAt: Date;
+}

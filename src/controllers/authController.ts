@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import { createLogger } from '@/utils/logger';
 import { recordAuthAttempt, recordUserRegistration } from '@/utils/metrics';
 import { TwoFactorService } from '@/services/twoFactorService';
@@ -15,6 +17,165 @@ export class AuthController {
     private twoFactorService: TwoFactorService,
     private auditService: AuditService
   ) {}
+
+  register = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const { email, password, name } = req.body;
+
+    if (!email || !password || !name) {
+      res.status(400).json({
+        success: false,
+        error: 'Email, password, and name are required',
+      });
+      return;
+    }
+
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (existingUser) {
+      res.status(400).json({
+        success: false,
+        error: 'User already exists',
+      });
+      return;
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    const user = await this.prisma.user.create({
+      data: {
+        email,
+        name,
+        password: hashedPassword,
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        createdAt: true,
+      },
+    });
+
+    const token = jwt.sign(
+      { userId: user.id, email: user.email },
+      process.env.JWT_SECRET || 'fallback-secret',
+      { expiresIn: '7d' }
+    );
+
+    recordUserRegistration();
+    await this.auditService.logAction(
+      'USER_REGISTERED',
+      'user',
+      user.id,
+      { email },
+      user.id,
+      req.ip,
+      req.get('User-Agent')
+    );
+
+    res.status(201).json({
+      success: true,
+      data: { user, token },
+      message: 'User registered successfully',
+    });
+  });
+
+  login = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      res.status(400).json({
+        success: false,
+        error: 'Email and password are required',
+      });
+      return;
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!user || !user.password) {
+      recordAuthAttempt('email', false);
+      res.status(401).json({
+        success: false,
+        error: 'Invalid credentials',
+      });
+      return;
+    }
+
+    const isValidPassword = await bcrypt.compare(password, user.password);
+
+    if (!isValidPassword) {
+      recordAuthAttempt('email', false);
+      await this.auditService.logAction(
+        'LOGIN_FAILED',
+        'user',
+        user.id,
+        { email, reason: 'Invalid password' },
+        user.id,
+        req.ip,
+        req.get('User-Agent')
+      );
+      res.status(401).json({
+        success: false,
+        error: 'Invalid credentials',
+      });
+      return;
+    }
+
+    const token = jwt.sign(
+      { userId: user.id, email: user.email },
+      process.env.JWT_SECRET || 'fallback-secret',
+      { expiresIn: '7d' }
+    );
+
+    recordAuthAttempt('email', true);
+    await this.auditService.logAction(
+      'LOGIN_SUCCESS',
+      'user',
+      user.id,
+      { email },
+      user.id,
+      req.ip,
+      req.get('User-Agent')
+    );
+
+    res.json({
+      success: true,
+      data: {
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+        },
+        token,
+      },
+      message: 'Login successful',
+    });
+  });
+
+  logout = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const user = req.user as AuthUser;
+
+    if (user) {
+      await this.auditService.logAction(
+        'LOGOUT',
+        'user',
+        user.id,
+        { email: user.email },
+        user.id,
+        req.ip,
+        req.get('User-Agent')
+      );
+    }
+
+    res.json({
+      success: true,
+      message: 'Logged out successfully',
+    });
+  });
 
   getCurrentUser = asyncHandler(async (req: Request, res: Response): Promise<void> => {
     const user = req.user as AuthUser;

@@ -1,6 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+import { PrismaClient } from '@prisma/client';
 import { createLogger } from '../utils/logger.js';
 import { recordError, recordAuthAttempt } from '../utils/metrics.js';
+
+const prisma = new PrismaClient();
 
 const logger = createLogger({ service: 'auth-middleware' });
 
@@ -20,21 +24,49 @@ export const authenticate = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    // TODO: Implement authentication logic
-    // For now, this is a placeholder that always fails
-    recordAuthAttempt('session', false);
-    logger.warn('Authentication not implemented', {
-      ip: req.ip,
-      userAgent: req.get('User-Agent'),
-      path: req.path,
-    });
+    const authHeader = req.headers.authorization;
     
-    res.status(401).json({
-      success: false,
-      error: 'Authentication not implemented',
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      recordAuthAttempt('jwt', false);
+      res.status(401).json({
+        success: false,
+        error: 'No token provided',
+      });
+      return;
+    }
+
+    const token = authHeader.substring(7);
+    
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET || 'fallback-secret'
+    ) as { userId: string; email: string };
+
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        emailVerified: true,
+        role: true,
+      },
     });
+
+    if (!user) {
+      recordAuthAttempt('jwt', false);
+      res.status(401).json({
+        success: false,
+        error: 'User not found',
+      });
+      return;
+    }
+
+    req.user = user;
+    recordAuthAttempt('jwt', true);
+    next();
   } catch (error) {
-    recordAuthAttempt('session', false);
+    recordAuthAttempt('jwt', false);
     recordError('auth_error', 'medium');
     
     logger.error('Authentication error', {
@@ -46,7 +78,7 @@ export const authenticate = async (
 
     res.status(401).json({
       success: false,
-      error: 'Authentication failed',
+      error: 'Invalid token',
     });
   }
 };
@@ -57,12 +89,37 @@ export const optionalAuth = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    // TODO: Implement optional authentication logic
-    // For now, this is a placeholder that doesn't authenticate
-    logger.debug('Optional authentication not implemented');
+    const authHeader = req.headers.authorization;
+    
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      next();
+      return;
+    }
+
+    const token = authHeader.substring(7);
+    
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET || 'fallback-secret'
+    ) as { userId: string; email: string };
+
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        emailVerified: true,
+        role: true,
+      },
+    });
+
+    if (user) {
+      req.user = user;
+    }
+    
     next();
   } catch (error) {
-    // For optional auth, we don't fail on errors
     logger.debug('Optional authentication failed', {
       error: error instanceof Error ? error.message : 'Unknown error',
     });

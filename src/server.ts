@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import dotenv from 'dotenv';
 import swaggerUi from 'swagger-ui-express';
 import * as Sentry from '@sentry/node';
+import os from 'os';
 
 import { validateEnv } from './utils/validation.js';
 import { createLogger } from './utils/logger.js';
@@ -16,6 +17,7 @@ import agentRoutes from './routes/agent-simple.js';
 import whoamiRoutes from './routes/whoami.js';
 import chatHistoryRoutes from './routes/chatHistory.js';
 import chatbotRoutes from './routes/chatbot.js';
+import promptRoutes from './routes/prompts.js';
 
 // Middleware
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -67,34 +69,20 @@ app.use(helmet({
   },
 }));
 
-// CORS configuration
+// CORS configuration - Allow all origins in development
 const corsOptions = {
-  origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-    // Allow requests with no origin (mobile apps, Postman, etc.)
-    if (!origin) return callback(null, true);
-    
-    const allowedOrigins = [
-      'http://localhost:3060', // web-app
-      'http://localhost:3070', // marketing-web
-      'https://ai-chat-widget-production.up.railway.app',
-      process.env.FRONTEND_URL,
-    ].filter(Boolean);
-    
-    if (allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      // In development, allow localhost with any port
-      if (process.env.NODE_ENV === 'development' && origin.includes('localhost')) {
-        callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
-    }
-  },
+  origin: process.env.NODE_ENV === 'development' ? true : [
+    'http://localhost:3060',
+    'http://localhost:3070', 
+    'http://192.168.0.7:3060',
+    'http://192.168.0.7:3070',
+    'https://ai-chat-widget-production.up.railway.app',
+    process.env.FRONTEND_URL,
+  ].filter(Boolean),
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
-  optionsSuccessStatus: 200, // Some legacy browsers choke on 204
+  optionsSuccessStatus: 200,
 };
 
 app.use(cors(corsOptions));
@@ -117,12 +105,13 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerUiOptions));
 
 // Custom auth routes (additional features like 2FA, audit logs)
-app.use('/api/user', authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/agent', agentRoutes);
 app.use('/api/whoami', whoamiRoutes);
 app.use('/api/chat-history', chatHistoryRoutes);
 app.use('/api/chatbot', chatbotRoutes);
+app.use('/api/prompts', promptRoutes);
 
 
 // Sentry test endpoint
@@ -505,20 +494,44 @@ app.use(errorHandler);
 // Sentry error handler (must be last)
 // Note: Sentry error handler will be added after we fix the integration
 
+// Helper function to get local IP address
+function getLocalIPAddress(): string {
+  const interfaces = os.networkInterfaces();
+  for (const name of Object.keys(interfaces)) {
+    const iface = interfaces[name];
+    if (!iface) continue;
+    
+    for (const alias of iface) {
+      if (alias.family === 'IPv4' && !alias.internal) {
+        return alias.address;
+      }
+    }
+  }
+  return 'localhost';
+}
+
 // Start server
 {
-  const server = app.listen(PORT, () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    const localIP = getLocalIPAddress();
+    
     logger.info('Server started successfully', {
       port: PORT,
+      host: '0.0.0.0',
+      localIP,
       environment: env.NODE_ENV,
       nodeVersion: process.version,
     });
     
     console.log('\n🎉 Server is ready!');
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
-    console.log(`📊 Health check: http://localhost:${PORT}/api/health`);
-    console.log(`📖 API docs: http://localhost:${PORT}/api/docs`);
-    console.log(`🔐 Auth endpoints: http://localhost:${PORT}/api/auth/*`);
+    console.log('🚀 Server running on:');
+    console.log(`   - Local:   http://localhost:${PORT}`);
+    console.log(`   - Network: http://${localIP}:${PORT}`);
+    console.log(`   - All:     http://0.0.0.0:${PORT}`);
+    console.log('');
+    console.log(`📊 Health check: http://${localIP}:${PORT}/api/health`);
+    console.log(`📖 API docs:     http://${localIP}:${PORT}/api/docs`);
+    console.log(`🔐 Auth:         http://${localIP}:${PORT}/api/auth/*`);
     console.log('');
   });
 

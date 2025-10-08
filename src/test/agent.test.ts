@@ -47,7 +47,7 @@ jest.mock('@datastax/astra-db-ts', () => ({
   }))
 }));
 
-describe('Agent Routes', () => {
+describe('Genie Routes', () => {
   beforeAll(async () => {
     // Wait for server to be ready
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -56,9 +56,8 @@ describe('Agent Routes', () => {
   describe('POST /api/agent/store', () => {
     it('should store website data successfully', async () => {
       const testData = {
-        websiteId: 'test-website-1',
-        websiteUrl: 'https://example.com',
-        content: 'This is test content for the vector store.'
+        userId: 'test-user-1',
+        urls: ['https://example.com', 'https://example.com/about']
       };
 
       const response = await request(app)
@@ -67,9 +66,8 @@ describe('Agent Routes', () => {
         .expect(200);
 
       expect(response.body).toHaveProperty('success', true);
-      expect(response.body).toHaveProperty('websiteId', testData.websiteId);
-      expect(response.body).toHaveProperty('chunksStored');
-      expect(response.body).toHaveProperty('totalChunks');
+      expect(response.body).toHaveProperty('userId', testData.userId);
+      expect(response.body).toHaveProperty('documentsStored');
     });
 
     it('should return 400 when required fields are missing', async () => {
@@ -78,56 +76,53 @@ describe('Agent Routes', () => {
         .send({})
         .expect(400);
 
-      expect(response.body).toHaveProperty('error', 'websiteId, websiteUrl, and content are required');
+      expect(response.body).toHaveProperty('error', 'userId and urls (array) are required');
     });
 
-    it('should return 400 when websiteId is missing', async () => {
+    it('should return 400 when userId is missing', async () => {
       const response = await request(app)
         .post('/api/agent/store')
         .send({
-          websiteUrl: 'https://example.com',
-          content: 'Test content'
+          urls: ['https://example.com']
         })
         .expect(400);
 
-      expect(response.body).toHaveProperty('error', 'websiteId, websiteUrl, and content are required');
+      expect(response.body).toHaveProperty('error', 'userId and urls (array) are required');
     });
 
-    it('should return 400 when websiteUrl is missing', async () => {
+    it('should return 400 when urls is missing', async () => {
       const response = await request(app)
         .post('/api/agent/store')
         .send({
-          websiteId: 'test-1',
-          content: 'Test content'
+          userId: 'test-1'
         })
         .expect(400);
 
-      expect(response.body).toHaveProperty('error', 'websiteId, websiteUrl, and content are required');
+      expect(response.body).toHaveProperty('error', 'userId and urls (array) are required');
     });
 
-    it('should return 400 when content is missing', async () => {
+    it('should return 400 when urls is not an array', async () => {
       const response = await request(app)
         .post('/api/agent/store')
         .send({
-          websiteId: 'test-1',
-          websiteUrl: 'https://example.com'
+          userId: 'test-1',
+          urls: 'https://example.com'
         })
         .expect(400);
 
-      expect(response.body).toHaveProperty('error', 'websiteId, websiteUrl, and content are required');
+      expect(response.body).toHaveProperty('error', 'userId and urls (array) are required');
     });
 
-    it('should handle empty content gracefully', async () => {
+    it('should handle empty urls array gracefully', async () => {
       const response = await request(app)
         .post('/api/agent/store')
         .send({
-          websiteId: 'test-1',
-          websiteUrl: 'https://example.com',
-          content: ''
+          userId: 'test-1',
+          urls: []
         })
         .expect(400);
 
-      expect(response.body).toHaveProperty('error', 'websiteId, websiteUrl, and content are required');
+      expect(response.body).toHaveProperty('error', 'userId and urls (array) are required');
     });
 
     it('should handle vector store not configured', async () => {
@@ -136,9 +131,8 @@ describe('Agent Routes', () => {
       const response = await request(app)
         .post('/api/agent/store')
         .send({
-          websiteId: 'test-1',
-          websiteUrl: 'https://example.com',
-          content: 'Test content'
+          userId: 'test-1',
+          urls: ['https://example.com']
         });
 
       // Should either succeed or return a specific error about configuration
@@ -149,7 +143,7 @@ describe('Agent Routes', () => {
   describe('POST /api/agent/chat', () => {
     it('should generate chat response successfully', async () => {
       const testQuery = {
-        websiteId: 'test-website-1',
+        geniId: 'test-genie-1',
         query: 'What is this website about?'
       };
 
@@ -170,44 +164,44 @@ describe('Agent Routes', () => {
         .send({})
         .expect(400);
 
-      expect(response.body).toHaveProperty('error', 'websiteId and query are required');
+      expect(response.body).toHaveProperty('error', 'userId, geniId, and query are required');
     });
 
-    it('should return 400 when websiteId is missing', async () => {
+    it('should return 400 when geniId is missing', async () => {
       const response = await request(app)
         .post('/api/agent/chat')
         .send({ query: 'Test query' })
         .expect(400);
 
-      expect(response.body).toHaveProperty('error', 'websiteId and query are required');
+      expect(response.body).toHaveProperty('error', 'userId, geniId, and query are required');
     });
 
     it('should return 400 when query is missing', async () => {
       const response = await request(app)
         .post('/api/agent/chat')
-        .send({ websiteId: 'test-1' })
+        .send({ geniId: 'test-1' })
         .expect(400);
 
-      expect(response.body).toHaveProperty('error', 'websiteId and query are required');
+      expect(response.body).toHaveProperty('error', 'userId, geniId, and query are required');
     });
 
     it('should handle empty query gracefully', async () => {
       const response = await request(app)
         .post('/api/agent/chat')
         .send({
-          websiteId: 'test-1',
+          geniId: 'test-1',
           query: ''
         })
         .expect(400);
 
-      expect(response.body).toHaveProperty('error', 'websiteId and query are required');
+      expect(response.body).toHaveProperty('error', 'userId, geniId, and query are required');
     });
 
     it('should handle vector store not configured', async () => {
       const response = await request(app)
         .post('/api/agent/chat')
         .send({
-          websiteId: 'test-1',
+          geniId: 'test-1',
           query: 'Test query'
         });
 
@@ -219,7 +213,7 @@ describe('Agent Routes', () => {
       const response = await request(app)
         .post('/api/agent/chat')
         .send({
-          websiteId: 'test-website-1',
+          geniId: 'test-genie-1',
           query: 'What is this website about?'
         })
         .expect(200);
@@ -229,8 +223,8 @@ describe('Agent Routes', () => {
       
       if (response.body.sources.length > 0) {
         expect(response.body.sources[0]).toHaveProperty('text');
-        expect(response.body.sources[0]).toHaveProperty('url');
-        expect(response.body.sources[0]).toHaveProperty('similarity');
+        expect(response.body.sources[0]).toHaveProperty('chunkIndex');
+        expect(response.body.sources[0]).toHaveProperty('score');
       }
     });
   });
@@ -257,9 +251,8 @@ describe('Agent Routes', () => {
       const response = await request(app)
         .post('/api/agent/store')
         .send({
-          websiteId: 'test-1',
-          websiteUrl: 'https://example.com',
-          content: 'Test content'
+          userId: 'test-1',
+          urls: ['https://example.com']
         })
         .expect(500);
 
@@ -280,9 +273,8 @@ describe('Agent Routes', () => {
       const response = await request(app)
         .post('/api/agent/store')
         .send({
-          websiteId: 'test-1',
-          websiteUrl: 'https://example.com',
-          content: 'Test content'
+          userId: 'test-1',
+          urls: ['https://example.com']
         })
         .expect(500);
 
@@ -297,9 +289,8 @@ describe('Agent Routes', () => {
       const response = await request(app)
         .post('/api/agent/store')
         .send({
-          websiteId: 'test-1',
-          websiteUrl: 'https://example.com',
-          content: 'Test content for performance testing'
+          userId: 'test-1',
+          urls: ['https://example.com']
         });
 
       const duration = Date.now() - startTime;
@@ -313,7 +304,7 @@ describe('Agent Routes', () => {
       const response = await request(app)
         .post('/api/agent/chat')
         .send({
-          websiteId: 'test-1',
+          geniId: 'test-1',
           query: 'Test query for performance testing'
         });
 

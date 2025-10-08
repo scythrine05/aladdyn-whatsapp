@@ -13,7 +13,7 @@ datasource db {
 model User {
   id        String   @id @default(uuid())
   email     String   @unique
-  name      String?
+  name      String
   image     String?
   password  String?  // Added for simple auth
   createdAt DateTime @default(now())
@@ -119,43 +119,47 @@ model Permission {
   @@map("permissions")
 }
 
-model Agent {
+model Genie {
   id            String          @id @default(cuid())
   websiteId     String          @unique
   websiteUrl    String
   name          String?
-  promptConfig  Json?
+  type          String          @default("onboarding") // onboarding, normal
+  stage         Int             @default(1) // 1,2,3,4,5
+  website_type  String          @default("enterprise") // enterprise, E-commerce
   status        String          @default("active") // active, inactive, processing
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   userId        String?
   scrapedPages  ScrapedPage[]
   chatMessages  ChatMessage[]
+  prompts       Prompt[]
+  stylings      Styling[]
 
-  @@map("agents")
+  @@map("genies")
 }
 
 model ScrapedPage {
   id         String   @id @default(cuid())
-  agentId    String
+  genieId    String
   url        String
   content    String   @db.Text
   linkType   String   // internal, external
   scrapedAt  DateTime @default(now())
   
-  agent      Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  genie      Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
 
   @@map("scraped_pages")
 }
 
 model ChatMessage {
   id        String   @id @default(cuid())
-  agentId   String
+  genieId   String
   role      String   // user, assistant
   content   String   @db.Text
   timestamp DateTime @default(now())
   
-  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  genie     Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
 
   @@map("chat_messages")
 }
@@ -194,6 +198,47 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@map("messages")
+}
+
+// New models for the specified structure
+model Prompt {
+  id           String    @id @default(cuid())
+  genieId      String?
+  value        String    @db.Text
+  is_template  Boolean   @default(false)
+  website_type String    @default("enterprise")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  
+  genie        Genie?    @relation(fields: [genieId], references: [id], onDelete: Cascade)
+  qualities    Quality[]
+  
+  @@map("prompts")
+}
+
+model Quality {
+  id          String   @id @default(cuid())
+  promptId    String
+  value       String   @db.Text
+  is_template Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  prompt      Prompt   @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  
+  @@map("qualities")
+}
+
+model Styling {
+  id        String   @id @default(cuid())
+  genieId   String
+  value     String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  genie     Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
+  
+  @@map("stylings")
 }
 
 // Chatbot customization settings

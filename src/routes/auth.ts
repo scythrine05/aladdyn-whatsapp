@@ -17,6 +17,11 @@ const authController = new AuthController(prisma, twoFactorService, auditService
 // Apply rate limiting to all auth routes
 router.use(authLimiter);
 
+// Email authentication routes
+router.post('/register', authController.register);
+router.post('/login', authController.login);
+router.post('/logout', authenticate, authController.logout);
+
 // Get current user
 router.get('/me', authenticate, authController.getCurrentUser);
 
