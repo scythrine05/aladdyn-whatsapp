@@ -114,6 +114,7 @@ A comprehensive, production-ready Express.js application with database managemen
 - Rate limiting
 - Request logging
 
-## License 
+## Licensess
 
 MIT
+
