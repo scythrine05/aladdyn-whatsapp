@@ -1,0 +1,22 @@
+meta {
+  name: Update Quality
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/qualities/cmgj2xtjh0003njkzelq4ro27
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI0YWQwZmQxYy01ODE1LTRiNzItYmUzYy04YTRjODJjZGRhNWYiLCJlbWFpbCI6Imt1bWFyQGV4YW1wbGUuY29tIiwiaWF0IjoxNzU5OTkzODUwLCJleHAiOjE3NjA1OTg2NTB9.71SmLvD57IN_mUD9hSBym4RP4g2WVpx-iLrYUx7_iYk
+}
+
+body:json {
+  {
+    "value": "Updated: Be very stupid",
+    "is_template": false
+  }
+}

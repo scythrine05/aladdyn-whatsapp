@@ -18,6 +18,7 @@ import whoamiRoutes from './routes/whoami.js';
 import chatHistoryRoutes from './routes/chatHistory.js';
 import chatbotRoutes from './routes/chatbot.js';
 import promptRoutes from './routes/prompts.js';
+import qualityRoutes from './routes/qualities.js';
 
 // Middleware
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -78,7 +79,7 @@ const corsOptions = {
     'http://192.168.0.7:3070',
     'https://ai-chat-widget-production.up.railway.app',
     process.env.FRONTEND_URL,
-  ].filter(Boolean),
+  ].filter((url): url is string => Boolean(url)),
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
@@ -112,6 +113,7 @@ app.use('/api/whoami', whoamiRoutes);
 app.use('/api/chat-history', chatHistoryRoutes);
 app.use('/api/chatbot', chatbotRoutes);
 app.use('/api/prompts', promptRoutes);
+app.use('/api/qualities', qualityRoutes);
 
 
 // Sentry test endpoint

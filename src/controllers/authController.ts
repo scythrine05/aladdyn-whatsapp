@@ -63,7 +63,7 @@ export class AuthController {
       { expiresIn: '7d' }
     );
 
-    recordUserRegistration();
+    recordUserRegistration('email');
     await this.auditService.logAction(
       'USER_REGISTERED',
       'user',

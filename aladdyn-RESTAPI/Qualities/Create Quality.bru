@@ -1,0 +1,27 @@
+meta {
+  name: Create Quality
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/qualities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI0YWQwZmQxYy01ODE1LTRiNzItYmUzYy04YTRjODJjZGRhNWYiLCJlbWFpbCI6Imt1bWFyQGV4YW1wbGUuY29tIiwiaWF0IjoxNzU5OTkzODUwLCJleHAiOjE3NjA1OTg2NTB9.71SmLvD57IN_mUD9hSBym4RP4g2WVpx-iLrYUx7_iYk
+}
+
+body:json {
+  {
+    "promptId": "cmgj2xtjf0002njkzcr49sa38",
+    "value": "Be more professional and helfulllll ",
+    "is_template": true
+  }
+}
+
+vars:post-response {
+  qualityId: res.body.data.id
+}
