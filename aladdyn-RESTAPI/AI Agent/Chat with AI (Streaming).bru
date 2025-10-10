@@ -1,0 +1,45 @@
+meta {
+  name: Chat with AI (Streaming)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/agent/chat
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "userId": "{{userId}}",
+    "query": "What is machine learning and how does it work?",
+    "limit": 3
+  }
+}
+
+docs {
+  # Chat with AI (Streaming Response)
+  
+  Send a message to the AI and get a streaming response using RAG (Retrieval Augmented Generation).
+  
+  ## Required Fields
+  - userId: User identifier for document retrieval
+  - query: The question or message to send to AI
+  
+  ## Optional Fields
+  - limit: Maximum number of relevant document chunks to retrieve (default: 3)
+  
+  ## Response
+  Streaming response with Server-Sent Events (SSE):
+  ```
+  data: {"type": "chunk", "content": "Machine learning is..."}
+  data: {"type": "chunk", "content": " a subset of artificial intelligence..."}
+  data: {"type": "done"}
+  ```
+  
+  ## Notes
+  - Requires documents to be stored first via /store endpoint
+  - Response is streamed in real-time
+  - Uses OpenAI GPT for generation with retrieved context
+}

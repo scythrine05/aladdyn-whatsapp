@@ -1,0 +1,42 @@
+meta {
+  name: Delete Prompt
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/prompts/{{promptId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+vars:pre-request {
+  promptId: clxxxx1234567890
+}
+
+docs {
+  # Delete Prompt
+  
+  Deletes a specific prompt by ID.
+  
+  ## Path Parameters
+  - promptId: The ID of the prompt to delete
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "message": "Prompt deleted successfully"
+  }
+  ```
+  
+  ## Notes
+  - Requires authentication
+  - Returns 404 if prompt not found
+  - Users can only delete their own prompts
+  - This action is irreversible
+}

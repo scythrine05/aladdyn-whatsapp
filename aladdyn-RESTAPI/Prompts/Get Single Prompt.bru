@@ -1,0 +1,49 @@
+meta {
+  name: Get Single Prompt
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/prompts/{{promptId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+vars:pre-request {
+  promptId: clxxxx1234567890
+}
+
+docs {
+  # Get Single Prompt
+  
+  Retrieves a specific prompt by ID.
+  
+  ## Path Parameters
+  - promptId: The ID of the prompt to retrieve
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "clxxxx1234567890",
+      "title": "Customer Support Prompt",
+      "content": "You are a helpful customer support agent...",
+      "genieId": "bot-001",
+      "userId": "user123",
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+  }
+  ```
+  
+  ## Notes
+  - Requires authentication
+  - Returns 404 if prompt not found
+  - Users can only access their own prompts
+}

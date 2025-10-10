@@ -1,0 +1,49 @@
+meta {
+  name: Get Single Quality
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/qualities/{{qualityId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+vars:pre-request {
+  qualityId: clxxxx1234567890
+}
+
+docs {
+  # Get Single Quality
+  
+  Retrieves a specific quality by ID.
+  
+  ## Path Parameters
+  - qualityId: The ID of the quality to retrieve
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "clxxxx1234567890",
+      "name": "Helpfulness",
+      "description": "How helpful the response is to the user",
+      "promptId": "prompt123",
+      "userId": "user123",
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+  }
+  ```
+  
+  ## Notes
+  - Requires authentication
+  - Returns 404 if quality not found
+  - Users can only access their own qualities
+}

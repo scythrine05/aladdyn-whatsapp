@@ -1,0 +1,42 @@
+meta {
+  name: Delete Quality
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/qualities/{{qualityId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+vars:pre-request {
+  qualityId: clxxxx1234567890
+}
+
+docs {
+  # Delete Quality
+  
+  Deletes a specific quality by ID.
+  
+  ## Path Parameters
+  - qualityId: The ID of the quality to delete
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "message": "Quality deleted successfully"
+  }
+  ```
+  
+  ## Notes
+  - Requires authentication
+  - Returns 404 if quality not found
+  - Users can only delete their own qualities
+  - This action is irreversible
+}
