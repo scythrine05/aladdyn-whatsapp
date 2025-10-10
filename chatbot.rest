@@ -78,6 +78,8 @@ Content-Type: application/json
 # data: {"type":"content","content":" learning"}
 # data: {"type":"content","content":" is"}
 #
+# data: {"type":"lead","lead":{"name":"John","email":"john@example.com","phone":"+919876543210","requirement":"ML course"}}
+#
 # data: {"type":"done"}
 
 ###

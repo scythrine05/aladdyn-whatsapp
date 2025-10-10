@@ -176,13 +176,32 @@ model Conversation {
   updatedAt   DateTime @updatedAt
   lastMessageAt DateTime @default(now())
   
+  // Lead extraction fields
+  email           String?
+  name            String?
+  phoneNumber     String?
+  purpose         String?
+  requirement     String?   @db.Text
+  overallStatus   LeadStatus @default(JUNK)
+  meetingDetails  Json?     // Meeting info in JSON format
+  
   messages    Message[]
 
   @@index([userId, visitorId])
   @@index([geniId, visitorId])
   @@index([sessionId])
   @@index([lastMessageAt])
+  @@index([overallStatus])
+  @@index([email])
   @@map("conversations")
+}
+
+enum LeadStatus {
+  JUNK
+  PROSPECTS
+  WARM_LEADS
+  POTENTIAL_CLIENTS
+  CONVERTED_CLIENTS
 }
 
 model Message {

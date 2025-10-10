@@ -184,7 +184,17 @@ export class SimpleAgentController {
       const messages: Array<any> = [
         {
           role: 'system',
-          content: `You are a helpful AI assistant. Answer questions based on the following context from the user's documents. If the answer is not in the context, say so politely.\n\nContext:\n${context}`,
+          content: `You are a helpful AI assistant. Answer the user's query based on the context from the documents.
+
+IMPORTANT: While answering, also extract structured lead information (name, email, phone, requirement, purpose, company, budget) from the conversation.
+At the end of your response, include a JSON block clearly marked with <lead_data>...</lead_data> tags containing the extracted lead info.
+
+Example:
+<lead_data>{"name":"John Doe","email":"john@example.com","phone":"+919876543210","requirement":"Website development","purpose":"Business expansion"}</lead_data>
+
+If no lead info is found or user hasn't provided it yet, use null values.
+
+Context:\n${context}`,
         },
       ];
 
@@ -225,18 +235,82 @@ export class SimpleAgentController {
 
       // Collect the full response for history storage
       let fullResponse = '';
+      let leadBuffer = '';
+      let inLeadBlock = false;
 
       // Stream the response
       for await (const chunk of stream) {
         const content = chunk.choices[0]?.delta?.content || '';
         if (content) {
           fullResponse += content;
+
+          // Detect and capture <lead_data> JSON
+          if (content.includes('<lead_data>')) {
+            inLeadBlock = true;
+            const parts = content.split('<lead_data>');
+            // Stream the part before <lead_data>
+            if (parts[0]) {
+              res.write(`data: ${JSON.stringify({ 
+                type: 'content',
+                content: parts[0]
+              })}\n\n`);
+            }
+            leadBuffer += parts[1] || '';
+            continue;
+          }
+
+          if (content.includes('</lead_data>')) {
+            inLeadBlock = false;
+            const parts = content.split('</lead_data>');
+            leadBuffer += parts[0] || '';
+            // Stream the part after </lead_data> if any
+            if (parts[1]) {
+              res.write(`data: ${JSON.stringify({ 
+                type: 'content',
+                content: parts[1]
+              })}\n\n`);
+            }
+            continue;
+          }
+
+          if (inLeadBlock) {
+            leadBuffer += content;
+            continue;
+          }
+
+          // Stream only non-lead text to client
           res.write(`data: ${JSON.stringify({ 
             type: 'content',
             content 
           })}\n\n`);
         }
       }
+
+      // Parse and send lead data if found
+      let parsedLead = null;
+      if (leadBuffer.trim()) {
+        try {
+          parsedLead = JSON.parse(leadBuffer.trim());
+          logger.info('Extracted lead data', { 
+            conversationId: activeConversationId,
+            lead: parsedLead,
+          });
+
+          // Send lead info to the client
+          res.write(`data: ${JSON.stringify({
+            type: 'lead',
+            lead: parsedLead,
+          })}\n\n`);
+        } catch (parseError) {
+          logger.warn('Failed to parse lead data', { 
+            error: parseError,
+            leadBuffer,
+          });
+        }
+      }
+
+      // Remove lead_data tags from fullResponse for clean storage
+      fullResponse = fullResponse.replace(/<lead_data>[\s\S]*?<\/lead_data>/g, '').trim();
 
       // Send completion signal
       res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
@@ -265,6 +339,7 @@ export class SimpleAgentController {
           chunksUsed: searchResults.resultsCount,
         },
         conversationId: activeConversationId,
+        leadData: parsedLead, // Include extracted lead data
       });
 
     } catch (error) {

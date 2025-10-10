@@ -19,6 +19,16 @@ interface SaveMessageData {
   sources?: any[];
   metadata?: any;
   conversationId?: string;
+  leadData?: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    phoneNumber?: string;
+    requirement?: string;
+    purpose?: string;
+    company?: string;
+    budget?: string;
+  } | null;
 }
 
 /**
@@ -109,6 +119,7 @@ export async function saveMessages(data: SaveMessageData): Promise<void> {
       sources,
       metadata,
       conversationId: existingConversationId,
+      leadData,
     } = data;
 
     // Find or create conversation
@@ -140,14 +151,39 @@ export async function saveMessages(data: SaveMessageData): Promise<void> {
         },
       });
 
-      // Update conversation's lastMessageAt
+      // Update conversation with lead data if available
+      const updateData: any = { 
+        lastMessageAt: new Date(),
+      };
+
+      if (leadData) {
+        // Only update fields that have values
+        if (leadData.name) updateData.name = leadData.name;
+        if (leadData.email) updateData.email = leadData.email;
+        if (leadData.phone || leadData.phoneNumber) {
+          updateData.phoneNumber = leadData.phone || leadData.phoneNumber;
+        }
+        if (leadData.requirement) updateData.requirement = leadData.requirement;
+        if (leadData.purpose) updateData.purpose = leadData.purpose;
+
+        // Optionally upgrade status if we have meaningful lead data
+        if (leadData.email || leadData.phone || leadData.phoneNumber) {
+          updateData.overallStatus = 'PROSPECTS';
+        }
+
+        logger.info('Updating conversation with lead data', { 
+          conversationId,
+          leadFields: Object.keys(leadData),
+        });
+      }
+
       await tx.conversation.update({
         where: { id: conversationId },
-        data: { lastMessageAt: new Date() },
+        data: updateData,
       });
     });
 
-    logger.info('Messages saved', { conversationId, userId });
+    logger.info('Messages saved', { conversationId, userId, hasLeadData: !!leadData });
   } catch (error) {
     logger.error('Error saving messages', { error });
     throw error;
