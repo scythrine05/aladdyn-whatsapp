@@ -186,13 +186,18 @@ export class SimpleAgentController {
           role: 'system',
           content: `You are a helpful AI assistant. Answer the user's query based on the context from the documents.
 
-IMPORTANT: While answering, also extract structured lead information (name, email, phone, requirement, purpose, company, budget) from the conversation.
-At the end of your response, include a JSON block clearly marked with <lead_data>...</lead_data> tags containing the extracted lead info.
+CRITICAL INSTRUCTION: Extract lead information (name, email, phone, requirement, purpose, company, budget) from the conversation.
 
-Example:
-<lead_data>{"name":"John Doe","email":"john@example.com","phone":"+919876543210","requirement":"Website development","purpose":"Business expansion"}</lead_data>
+After your complete answer to the user, add THREE newlines followed by the marker "###LEAD_DATA###" and then the JSON data.
 
-If no lead info is found or user hasn't provided it yet, use null values.
+FORMAT STRICTLY AS:
+[Your answer to user]
+
+
+###LEAD_DATA###{"name":"John","email":"john@example.com","phone":"+91..."}
+
+If no lead info found, use null values.
+DO NOT include ###LEAD_DATA### in your visible answer to the user.
 
 Context:\n${context}`,
         },
@@ -236,7 +241,8 @@ Context:\n${context}`,
       // Collect the full response for history storage
       let fullResponse = '';
       let leadBuffer = '';
-      let inLeadBlock = false;
+      let captureLeadData = false;
+      const LEAD_MARKER = '###LEAD_DATA###';
 
       // Stream the response
       for await (const chunk of stream) {
@@ -244,49 +250,38 @@ Context:\n${context}`,
         if (content) {
           fullResponse += content;
 
-          // Check if we're entering lead block
-          if (content.includes('<lead_data>')) {
-            inLeadBlock = true;
-            const parts = content.split('<lead_data>');
-            // Stream the part before <lead_data> (if any)
-            if (parts[0] && parts[0].trim()) {
-              res.write(`data: ${JSON.stringify({ 
-                type: 'content',
-                content: parts[0]
-              })}\n\n`);
+          // Check if we hit the lead data marker
+          if (fullResponse.includes(LEAD_MARKER)) {
+            // Split at the marker
+            const parts = fullResponse.split(LEAD_MARKER);
+            const visibleContent = parts[0] || '';
+            const leadContent = parts[1] || '';
+
+            // Stream only the content BEFORE the marker (if not already streamed)
+            const alreadyStreamed = visibleContent.length - content.length;
+            if (alreadyStreamed < visibleContent.length) {
+              const newContent = visibleContent.substring(alreadyStreamed);
+              if (newContent.trim()) {
+                res.write(`data: ${JSON.stringify({ 
+                  type: 'content',
+                  content: newContent
+                })}\n\n`);
+              }
             }
-            // Start capturing lead data after the tag
-            if (parts[1]) {
-              leadBuffer += parts[1];
-            }
+
+            // Start capturing lead data
+            captureLeadData = true;
+            leadBuffer = leadContent;
             continue;
           }
 
-          // Check if we're exiting lead block
-          if (content.includes('</lead_data>')) {
-            inLeadBlock = false;
-            const parts = content.split('</lead_data>');
-            // Capture remaining lead data before closing tag
-            if (parts[0]) {
-              leadBuffer += parts[0];
-            }
-            // Stream the part after </lead_data> (if any)
-            if (parts[1] && parts[1].trim()) {
-              res.write(`data: ${JSON.stringify({ 
-                type: 'content',
-                content: parts[1]
-              })}\n\n`);
-            }
-            continue;
-          }
-
-          // If we're inside lead block, capture but don't stream
-          if (inLeadBlock) {
+          // If we're capturing lead data, add to buffer but don't stream
+          if (captureLeadData) {
             leadBuffer += content;
             continue;
           }
 
-          // Stream normal content
+          // Normal streaming (before marker)
           res.write(`data: ${JSON.stringify({ 
             type: 'content',
             content 
@@ -294,11 +289,13 @@ Context:\n${context}`,
         }
       }
 
-      // Parse and send lead data if found (only if it has actual data)
+      // Parse and send lead data if found
       let parsedLead = null;
       if (leadBuffer.trim()) {
         try {
-          parsedLead = JSON.parse(leadBuffer.trim());
+          // Clean up the lead buffer (remove newlines, spaces)
+          const cleanBuffer = leadBuffer.trim().replace(/\n/g, '');
+          parsedLead = JSON.parse(cleanBuffer);
           
           // Only send lead event if there's meaningful data (not all nulls)
           const hasData = Object.values(parsedLead).some(value => value !== null && value !== '');
@@ -323,8 +320,11 @@ Context:\n${context}`,
         }
       }
 
-      // Remove lead_data tags from fullResponse for clean storage
-      fullResponse = fullResponse.replace(/<lead_data>[\s\S]*?<\/lead_data>/g, '').trim();
+      // Clean fullResponse: remove everything after the marker
+      if (fullResponse.includes(LEAD_MARKER)) {
+        const cleaned = fullResponse.split(LEAD_MARKER)[0];
+        fullResponse = cleaned ? cleaned.trim() : fullResponse;
+      }
 
       // Send completion signal
       res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
