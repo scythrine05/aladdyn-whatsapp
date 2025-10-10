@@ -135,6 +135,7 @@ model Genie {
   chatMessages  ChatMessage[]
   prompts       Prompt[]
   stylings      Styling[]
+  discoveredUrls DiscoveredUrl[]
 
   @@map("genies")
 }
@@ -258,6 +259,21 @@ model Styling {
   genie     Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
   
   @@map("stylings")
+}
+
+// URLs discovered during onboarding (stage 1), with selection flag for stage 2
+model DiscoveredUrl {
+  id        String   @id @default(cuid())
+  genieId   String
+  url       String
+  isUseful  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  genie     Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
+
+  @@unique([genieId, url])
+  @@map("discovered_urls")
 }
 
 // Chatbot customization settings
