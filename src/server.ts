@@ -17,12 +17,9 @@ import agentRoutes from './routes/agent-simple.js';
 import whoamiRoutes from './routes/whoami.js';
 import chatHistoryRoutes from './routes/chatHistory.js';
 import chatbotRoutes from './routes/chatbot.js';
-<<<<<<< Updated upstream
 import promptRoutes from './routes/prompts.js';
 import qualityRoutes from './routes/qualities.js';
-=======
 import leadsRoutes from './routes/leads.js';
->>>>>>> Stashed changes
 
 // Middleware
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -116,12 +113,9 @@ app.use('/api/agent', agentRoutes);
 app.use('/api/whoami', whoamiRoutes);
 app.use('/api/chat-history', chatHistoryRoutes);
 app.use('/api/chatbot', chatbotRoutes);
-<<<<<<< Updated upstream
 app.use('/api/prompts', promptRoutes);
 app.use('/api/qualities', qualityRoutes);
-=======
 app.use('/api/leads', leadsRoutes);
->>>>>>> Stashed changes
 
 
 // Sentry test endpoint
