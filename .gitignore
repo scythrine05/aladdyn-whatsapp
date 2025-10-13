@@ -65,6 +65,7 @@ jspm_packages/
 Thumbs.db
 
 # Build outputs
+scripts/
 dist/
 build/
 .vercel
