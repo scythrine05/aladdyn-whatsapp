@@ -185,14 +185,14 @@ export class SimpleAgentController {
         {
           role: 'system',
           content: `You are a helpful AI assistant. Answer the user's query based on the context from the documents.
-
+and use all your capabilities and try to make the user as a pontential lead. and try and convience the user to share his/her details.
 CRITICAL INSTRUCTION: Extract lead information (name, email, phone, requirement, purpose, company, budget) from the conversation.
 
 After your complete answer to the user, add THREE newlines followed by the marker "###LEAD_DATA###" and then the JSON data.
 
 FORMAT STRICTLY AS:
 [Your answer to user]
-
+give in markdown if needed
 
 ###LEAD_DATA###{"name":"John","email":"john@example.com","phone":"+91..."}
 
