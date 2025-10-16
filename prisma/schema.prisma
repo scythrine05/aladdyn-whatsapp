@@ -34,6 +34,10 @@ model User {
 
   // Relations
   auditLogs AuditLog[]
+  subscriptions Subscription[]
+  payments Payment[]
+  genies Genie[]
+  collaborations GenieCollaboration[]
   // roleData  Role?    @relation(fields: [role], references: [name]) // Temporarily disabled
 
   @@map("users")
@@ -131,11 +135,13 @@ model Genie {
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   userId        String?
+  user          User?           @relation(fields: [userId], references: [id])
   scrapedPages  ScrapedPage[]
   chatMessages  ChatMessage[]
   prompts       Prompt[]
   stylings      Styling[]
   discoveredUrls DiscoveredUrl[]
+  collaborations GenieCollaboration[]
 
   @@map("genies")
 }
@@ -329,4 +335,139 @@ model ChatbotCustomization {
   updatedAt     DateTime @updatedAt
   
   @@map("chatbot_customizations")
+}
+
+// Pricing Plans
+model PricingPlan {
+  id            String   @id @default(cuid())
+  name          String   @unique // freemium, basic, ecommerce, pro, enterprise
+  displayName   String
+  price         Float
+  currency      String   @default("INR")
+  interval      String   @default("monthly") // monthly, yearly
+  
+  // Plan features
+  maxApps       Int      // Number of apps allowed
+  appType       String   // demo, basic, pro
+  maxPages      Int      // Max pages for scraping
+  hasShopify    Boolean  @default(false)
+  retrainAllowed Boolean @default(true)
+  freeChats     Int?     // For freemium plan
+  hasAnalytics  Boolean  @default(false)
+  hasLeads      Boolean  @default(false)
+  unlimitedChat Boolean  @default(false) // Unlimited chat feature
+  discountPercentage Int? // Discount percentage (e.g., 10 for 10% off)
+  
+  // Razorpay details
+  razorpayPlanId String? @unique
+  
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  subscriptions Subscription[]
+  
+  @@map("pricing_plans")
+}
+
+// User Subscriptions
+model Subscription {
+  id              String   @id @default(cuid())
+  userId          String
+  planId          String
+  
+  status          SubscriptionStatus @default(PENDING)
+  
+  // Razorpay subscription details
+  razorpaySubscriptionId String? @unique
+  razorpayCustomerId     String?
+  
+  // Billing cycle
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  cancelAtPeriodEnd  Boolean  @default(false)
+  canceledAt         DateTime?
+  
+  // Trial
+  trialStart         DateTime?
+  trialEnd           DateTime?
+  
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan    PricingPlan @relation(fields: [planId], references: [id])
+  payments Payment[]
+  
+  @@index([userId])
+  @@index([status])
+  @@map("subscriptions")
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+  TRIAL
+}
+
+// Payment Records
+model Payment {
+  id              String   @id @default(cuid())
+  userId          String
+  subscriptionId  String?
+  
+  amount          Float
+  currency        String   @default("INR")
+  status          PaymentStatus @default(PENDING)
+  
+  // Razorpay payment details
+  razorpayPaymentId  String? @unique
+  razorpayOrderId    String?
+  razorpaySignature  String?
+  
+  // Payment metadata
+  paymentMethod   String?
+  description     String?
+  receiptUrl      String?
+  
+  paidAt          DateTime?
+  failedAt        DateTime?
+  failureReason   String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
+  
+  @@index([userId])
+  @@index([status])
+  @@map("payments")
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+model GenieCollaboration {
+  id        String   @id @default(cuid())
+  genieId   String
+  userId    String
+  role      String   @default("collaborator") // owner, collaborator, viewer
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  genie     Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([genieId, userId])
+  @@index([userId])
+  @@index([genieId])
+  @@map("genie_collaborations")
 }

@@ -1,0 +1,28 @@
+import { Router } from 'express';
+import { PrismaClient } from '@prisma/client';
+import { GenieController } from '@/controllers/genieController';
+import { authenticate } from '@/middleware/auth';
+import { generalLimiter } from '@/middleware/rateLimiter';
+
+const router = Router();
+const prisma = new PrismaClient();
+const genieController = new GenieController(prisma);
+
+// Apply rate limiting
+router.use(generalLimiter);
+
+/**
+ * @route   GET /api/genies/projects
+ * @desc    Get user's projects and genies with collaboration data
+ * @access  Private
+ */
+router.get('/projects', authenticate, genieController.getProjectsAndGenies);
+
+/**
+ * @route   GET /api/genies
+ * @desc    Get user's own genies
+ * @access  Private
+ */
+router.get('/', authenticate, genieController.getUserGenies);
+
+export default router;
