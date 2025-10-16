@@ -47,7 +47,7 @@ async function seedCollaborations() {
             role: 'collaborator',
           },
         });
-        logger.info(`Added collaboration: n@n.com -> ${genie.name} (owned by ${genie.user.name})`);
+        logger.info(`Added collaboration: n@n.com -> ${genie.name} (owned by ${genie.user?.name || 'Unknown'})`);
       } catch (error: any) {
         if (error.code === 'P2002') {
           logger.info(`Collaboration already exists: n@n.com -> ${genie.name}`);
@@ -67,10 +67,10 @@ async function seedCollaborations() {
             role: 'owner',
           },
         });
-        logger.info(`Added owner collaboration: ${genie.user.name} -> ${genie.name}`);
+        logger.info(`Added owner collaboration: ${genie.user?.name || 'Unknown'} -> ${genie.name}`);
       } catch (error: any) {
         if (error.code === 'P2002') {
-          logger.info(`Owner collaboration already exists: ${genie.user.name} -> ${genie.name}`);
+          logger.info(`Owner collaboration already exists: ${genie.user?.name || 'Unknown'} -> ${genie.name}`);
         } else {
           throw error;
         }

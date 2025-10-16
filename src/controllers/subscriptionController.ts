@@ -236,6 +236,14 @@ export class SubscriptionController {
       return;
     }
 
+    if (!subscriptionId) {
+      res.status(400).json({
+        success: false,
+        error: 'Subscription ID is required',
+      });
+      return;
+    }
+
     const subscription = await this.subscriptionService.cancelSubscription(
       subscriptionId,
       userId,
