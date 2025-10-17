@@ -15,7 +15,7 @@ const auditService = new AuditService(prisma);
 const authController = new AuthController(prisma, twoFactorService, auditService);
 
 // Apply rate limiting to all auth routes
-router.use(authLimiter);
+// router.use(authLimiter);
 
 // Email authentication routes
 router.post('/register', authController.register);
@@ -37,7 +37,7 @@ router.post(
   '/2fa/verify',
   authenticate,
   requireEmailVerified,
-  twoFactorLimiter,
+  // twoFactorLimiter,
   validate(verify2FASchema),
   authController.verifyTwoFactor
 );
@@ -46,7 +46,7 @@ router.post(
   '/2fa/disable',
   authenticate,
   requireEmailVerified,
-  twoFactorLimiter,
+  // twoFactorLimiter,
   validate(verify2FASchema),
   authController.disableTwoFactor
 );

@@ -9,7 +9,7 @@ const prisma = new PrismaClient();
 const genieController = new GenieController(prisma);
 
 // Apply rate limiting
-router.use(generalLimiter);
+// router.use(generalLimiter);
 
 /**
  * @route   GET /api/genies/projects

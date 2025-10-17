@@ -11,7 +11,7 @@ const razorpayService = new RazorpayService();
 const subscriptionController = new SubscriptionController(prisma, razorpayService);
 
 // Apply rate limiting
-router.use(generalLimiter);
+// router.use(generalLimiter);
 
 /**
  * @route   GET /api/subscriptions/plans
