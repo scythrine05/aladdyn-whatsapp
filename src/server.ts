@@ -97,7 +97,6 @@ app.use(requestLogger);
 
 // Rate limiting
 // app.use(generalLimiter);
-app.use('/api');
 // app.use('/api', apiLimiter);
 
 // Body parsing
