@@ -131,7 +131,7 @@ model Genie {
   type          String          @default("onboarding") // onboarding, normal
   stage         Int             @default(1) // 1,2,3,4,5
   website_type  String          @default("enterprise") // enterprise, E-commerce
-  status        String          @default("active") // active, inactive, processing
+  status        String          @default("inactive") // active, inactive, processing
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
   userId        String?
