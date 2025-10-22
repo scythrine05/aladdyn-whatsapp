@@ -1,0 +1,349 @@
+### CHATLOGS API - Admin Panel
+### Professional Chat History Management System
+### Base URL: http://localhost:3050/api/chatlogs
+
+@baseUrl = http://localhost:3050/api
+@geniId = geni-abc123xyz
+@conversationId = conv-uuid-here
+@newStatus = PROSPECTS
+
+###
+### ============================================
+### 1. GET ALL CONVERSATIONS WITH FILTERS
+### ============================================
+### Purpose: Fetch all conversations with pagination and filtering
+### Use Case: Admin panel - show list of all chats
+
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&limit=20&status=JUNK
+
+# Alternative with search
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&searchText=john&limit=20
+
+# Alternative with contact filter
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&hasContact=true&limit=20
+
+# Response:
+# {
+#   "success": true,
+#   "data": [
+#     {
+#       "id": "conv-123",
+#       "title": "What is AI?",
+#       "name": "John Doe",
+#       "email": "john@example.com",
+#       "phoneNumber": "+919876543210",
+#       "purpose": "Learn AI basics",
+#       "requirement": "Training materials",
+#       "overallStatus": "PROSPECTS",
+#       "visitorId": "visitor-abc123",
+#       "createdAt": "2025-10-22T10:00:00Z",
+#       "lastMessageAt": "2025-10-22T10:15:00Z",
+#       "_count": { "messages": 12 }
+#     },
+#     {
+#       "id": "conv-124",
+#       "title": "Website Development",
+#       "name": null,
+#       "email": null,
+#       "phoneNumber": null,
+#       "purpose": null,
+#       "requirement": null,
+#       "overallStatus": "JUNK",
+#       "visitorId": "visitor-def456",
+#       "createdAt": "2025-10-22T09:00:00Z",
+#       "lastMessageAt": "2025-10-22T09:05:00Z",
+#       "_count": { "messages": 3 }
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": "conv-124",
+#     "hasMore": true,
+#     "totalInPage": 20
+#   }
+# }
+
+###
+### ============================================
+### 2. GET SINGLE CONVERSATION WITH MESSAGES
+### ============================================
+### Purpose: Fetch one conversation with all messages (recent first)
+### Use Case: Click conversation - see full chat history
+
+GET {{baseUrl}}/chatlogs/conversation/{{conversationId}}?limit=50
+
+# Response:
+# {
+#   "success": true,
+#   "conversation": {
+#     "id": "conv-123",
+#     "title": "What is AI?",
+#     "name": "John Doe",
+#     "email": "john@example.com",
+#     "phoneNumber": "+919876543210",
+#     "purpose": "Learn AI basics",
+#     "requirement": "Training materials",
+#     "overallStatus": "PROSPECTS",
+#     "visitorId": "visitor-abc123",
+#     "sessionId": "session-xyz",
+#     "geniId": "geni-abc123xyz",
+#     "createdAt": "2025-10-22T10:00:00Z",
+#     "updatedAt": "2025-10-22T10:15:00Z",
+#     "lastMessageAt": "2025-10-22T10:15:00Z",
+#     "meetingDetails": null
+#   },
+#   "messages": [
+#     {
+#       "id": "msg-1",
+#       "role": "user",
+#       "content": "What is AI?",
+#       "sources": null,
+#       "metadata": null,
+#       "createdAt": "2025-10-22T10:00:00Z"
+#     },
+#     {
+#       "id": "msg-2",
+#       "role": "assistant",
+#       "content": "AI stands for Artificial Intelligence...",
+#       "sources": [
+#         {
+#           "text": "AI is a branch of computer science...",
+#           "score": 0.95,
+#           "chunkIndex": 0
+#         }
+#       ],
+#       "metadata": {
+#         "model": "gpt-4o-mini",
+#         "tokens": 150
+#       },
+#       "createdAt": "2025-10-22T10:00:05Z"
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": "msg-2",
+#     "hasMore": false,
+#     "totalInPage": 2
+#   }
+# }
+
+###
+### ============================================
+### 3. GET OVERALL STATISTICS
+### ============================================
+### Purpose: Get dashboard statistics for admin panel
+### Use Case: Show summary cards (total chats, messages, leads, etc)
+
+GET {{baseUrl}}/chatlogs/stats/{{geniId}}
+
+# Response:
+# {
+#   "success": true,
+#   "stats": {
+#     "totalConversations": 156,
+#     "totalMessages": 1243,
+#     "withContact": 45,
+#     "withName": 38,
+#     "withEmail": 42,
+#     "withPhone": 12,
+#     "byStatus": {
+#       "JUNK": 89,
+#       "PROSPECTS": 45,
+#       "WARM_LEADS": 15,
+#       "POTENTIAL_CLIENTS": 5,
+#       "CONVERTED_CLIENTS": 2
+#     },
+#     "averageMessagesPerConversation": 7.96
+#   }
+# }
+
+###
+### ============================================
+### 4. UPDATE CONVERSATION STATUS
+### ============================================
+### Purpose: Change lead status manually
+### Use Case: Admin manually qualifies/disqualifies leads
+
+PUT {{baseUrl}}/chatlogs/conversation/{{conversationId}}/status
+Content-Type: application/json
+
+{
+  "status": "{{newStatus}}"
+}
+
+# Valid statuses:
+# - JUNK (no value)
+# - PROSPECTS (has contact info)
+# - WARM_LEADS (engaged, asking questions)
+# - POTENTIAL_CLIENTS (ready to buy)
+# - CONVERTED_CLIENTS (completed purchase)
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Status updated successfully",
+#   "conversation": {
+#     "id": "conv-123",
+#     "overallStatus": "PROSPECTS",
+#     "updatedAt": "2025-10-22T11:00:00Z",
+#     ...
+#   }
+# }
+
+###
+### ============================================
+### 5. DELETE SINGLE CONVERSATION
+### ============================================
+### Purpose: Remove one conversation from database
+### Use Case: Delete unwanted/spam conversations
+
+DELETE {{baseUrl}}/chatlogs/conversation/{{conversationId}}
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Conversation deleted successfully",
+#   "deletedConversationId": "conv-123"
+# }
+
+###
+### ============================================
+### 6. BULK DELETE ALL JUNK CONVERSATIONS
+### ============================================
+### Purpose: Delete all JUNK status conversations at once
+### Use Case: Cleanup - remove all low-value conversations
+
+POST {{baseUrl}}/chatlogs/bulk-delete-junk
+Content-Type: application/json
+
+{
+  "geniId": "{{geniId}}"
+}
+
+# Response:
+# {
+#   "success": true,
+#   "message": "89 junk conversations deleted successfully",
+#   "deletedCount": 89
+# }
+
+###
+### ============================================
+### 7. EXPORT CONVERSATIONS (JSON)
+### ============================================
+### Purpose: Export all conversations as JSON file
+### Use Case: Backup or integration with other systems
+
+GET {{baseUrl}}/chatlogs/export?geniId={{geniId}}&format=json
+
+# Optional filter by status:
+GET {{baseUrl}}/chatlogs/export?geniId={{geniId}}&status=PROSPECTS&format=json
+
+# Response: JSON file download with all data
+
+###
+### ============================================
+### 8. EXPORT CONVERSATIONS (CSV)
+### ============================================
+### Purpose: Export all conversations as CSV file
+### Use Case: Open in Excel, import to CRM, etc
+
+GET {{baseUrl}}/chatlogs/export?geniId={{geniId}}&format=csv
+
+# Response: CSV file download (spreadsheet format)
+
+###
+### ============================================
+### PAGINATION EXAMPLES
+### ============================================
+
+# First page (20 items):
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&limit=20
+
+# Next page using cursor:
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&limit=20&cursor=conv-124
+
+# Large page size (max 100):
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&limit=100
+
+###
+### ============================================
+### FILTER COMBINATIONS
+### ============================================
+
+# By status only:
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&status=PROSPECTS
+
+# By has contact info:
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&hasContact=true
+
+# By search text:
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&searchText=john@example.com
+
+# By status AND contact:
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&status=WARM_LEADS&hasContact=true
+
+# By status AND search:
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&status=PROSPECTS&searchText=john
+
+###
+### ============================================
+### ADMIN PANEL WORKFLOW
+### ============================================
+
+# Step 1: Get dashboard stats
+GET {{baseUrl}}/chatlogs/stats/{{geniId}}
+
+# Step 2: List all conversations
+GET {{baseUrl}}/chatlogs/conversations?geniId={{geniId}}&limit=20
+
+# Step 3: Click conversation - view full chat
+GET {{baseUrl}}/chatlogs/conversation/{{conversationId}}
+
+# Step 4: Change status
+PUT {{baseUrl}}/chatlogs/conversation/{{conversationId}}/status
+Content-Type: application/json
+{
+  "status": "WARM_LEADS"
+}
+
+# Step 5: Export leads
+GET {{baseUrl}}/chatlogs/export?geniId={{geniId}}&status=PROSPECTS&format=csv
+
+# Step 6: Cleanup junk
+POST {{baseUrl}}/chatlogs/bulk-delete-junk
+Content-Type: application/json
+{
+  "geniId": "{{geniId}}"
+}
+
+###
+### ============================================
+### STATUS REFERENCE
+### ============================================
+
+# JUNK (default)
+# - No contact information
+# - Irrelevant questions
+# - Spam or bot-like behavior
+# - Single message conversations
+
+# PROSPECTS
+# - Has email or phone
+# - Showing interest
+# - Asking about products/services
+
+# WARM_LEADS
+# - Engaged in conversation
+# - Asking detailed questions
+# - Requesting information
+
+# POTENTIAL_CLIENTS
+# - Discussing pricing/timeline
+# - Ready to discuss requirements
+# - Scheduling meetings
+
+# CONVERTED_CLIENTS
+# - Completed purchase
+# - Became customer
+# - Active account
+
+###

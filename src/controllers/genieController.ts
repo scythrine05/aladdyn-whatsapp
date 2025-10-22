@@ -20,7 +20,6 @@ export class GenieController {
       res.status(401).json({ success: false, error: 'Unauthorized' });
       return;
     }
-    console.log('Fetching projects and genies for user:', userId);
 
     try {
       // Get user's own genies
@@ -101,7 +100,7 @@ export class GenieController {
         userGenies: userProject ? userProject.genies : [],
         otherGenies: otherProjects.flatMap(project => project.genies),
       };
-      console.log('Structured Data:', structuredData);
+
       const response: ApiResponse = {
         success: true,
         data: structuredData,

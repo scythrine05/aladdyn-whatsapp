@@ -22,6 +22,7 @@ import qualityRoutes from './routes/qualities.js';
 import leadsRoutes from './routes/leads.js';
 import subscriptionRoutes from './routes/subscription.js';
 import genieRoutes from './routes/genie.js';
+import chatlogsRoutes from './routes/chatlogs.js';
 
 // Middleware
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -120,6 +121,7 @@ app.use('/api/qualities', qualityRoutes);
 app.use('/api/leads', leadsRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/genies', genieRoutes);
+app.use('/api/chatlogs', chatlogsRoutes);
 
 
 // Sentry test endpoint
