@@ -23,6 +23,7 @@ import leadsRoutes from './routes/leads.js';
 import subscriptionRoutes from './routes/subscription.js';
 import genieRoutes from './routes/genie.js';
 import chatlogsRoutes from './routes/chatlogs.js';
+import uploadRoutes from './routes/upload.js';
 
 // Middleware
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -122,6 +123,7 @@ app.use('/api/leads', leadsRoutes);
 app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/genies', genieRoutes);
 app.use('/api/chatlogs', chatlogsRoutes);
+app.use('/api/upload', uploadRoutes);
 
 
 // Sentry test endpoint

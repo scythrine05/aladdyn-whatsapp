@@ -1,0 +1,294 @@
+### MinIO File Upload API Documentation
+### Base URL: http://localhost:3050
+
+@baseUrl = http://localhost:3050
+
+### ==============================================
+### 1. HEALTH CHECK
+### ==============================================
+
+GET {{baseUrl}}/api/upload/health
+
+# Response:
+# {
+#   "success": true,
+#   "minioConnected": true,
+#   "timestamp": "2025-10-22T10:30:00.000Z"
+# }
+
+###
+
+### ==============================================
+### 2. UPLOAD SINGLE FILE
+### ==============================================
+### Method: POST
+### Content-Type: multipart/form-data
+### Field Name: file
+
+POST {{baseUrl}}/api/upload/single
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="file"; filename="example.pdf"
+Content-Type: application/pdf
+
+< ./path/to/your/file.pdf
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+# Example Response (200 OK):
+# {
+#   "success": true,
+#   "message": "File uploaded successfully",
+#   "data": {
+#     "success": true,
+#     "fileName": "example_1729593000000_a1b2c3d4e5f6g7h8.pdf",
+#     "originalName": "example.pdf",
+#     "fileUrl": "http://minio-server:9000/uploads/example_1729593000000_a1b2c3d4e5f6g7h8.pdf",
+#     "fileSize": 524288,
+#     "mimeType": "application/pdf",
+#     "bucket": "uploads",
+#     "etag": "d41d8cd98f00b204e9800998ecf8427e",
+#     "uploadedAt": "2025-10-22T10:30:00.000Z"
+#   }
+# }
+
+# Error Response (400 Bad Request):
+# {
+#   "success": false,
+#   "error": "No file provided. Use 'file' field name."
+# }
+
+# Error Response (400 Bad Request - File Type):
+# {
+#   "success": false,
+#   "error": "File type not allowed: application/exe"
+# }
+
+# Error Response (400 Bad Request - File Size):
+# {
+#   "success": false,
+#   "error": "File too large. Maximum size is 100MB."
+# }
+
+###
+
+### ==============================================
+### 3. UPLOAD MULTIPLE FILES
+### ==============================================
+### Method: POST
+### Content-Type: multipart/form-data
+### Field Name: files (array)
+
+POST {{baseUrl}}/api/upload/multiple
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundary7MA4YWxkTrZu0gW
+
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="files"; filename="image1.jpg"
+Content-Type: image/jpeg
+
+< ./path/to/image1.jpg
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="files"; filename="image2.png"
+Content-Type: image/png
+
+< ./path/to/image2.png
+------WebKitFormBoundary7MA4YWxkTrZu0gW
+Content-Disposition: form-data; name="files"; filename="document.pdf"
+Content-Type: application/pdf
+
+< ./path/to/document.pdf
+------WebKitFormBoundary7MA4YWxkTrZu0gW--
+
+# Example Response (200 OK):
+# {
+#   "success": true,
+#   "message": "3 files uploaded successfully",
+#   "data": {
+#     "files": [
+#       {
+#         "success": true,
+#         "fileName": "image1_1729593000000_a1b2c3d4.jpg",
+#         "originalName": "image1.jpg",
+#         "fileUrl": "http://minio-server:9000/uploads/image1_1729593000000_a1b2c3d4.jpg",
+#         "fileSize": 204800,
+#         "mimeType": "image/jpeg",
+#         "bucket": "uploads",
+#         "etag": "abc123def456",
+#         "uploadedAt": "2025-10-22T10:30:00.000Z"
+#       },
+#       {
+#         "success": true,
+#         "fileName": "image2_1729593000001_e5f6g7h8.png",
+#         "originalName": "image2.png",
+#         "fileUrl": "http://minio-server:9000/uploads/image2_1729593000001_e5f6g7h8.png",
+#         "fileSize": 153600,
+#         "mimeType": "image/png",
+#         "bucket": "uploads",
+#         "etag": "def456ghi789",
+#         "uploadedAt": "2025-10-22T10:30:01.000Z"
+#       },
+#       {
+#         "success": true,
+#         "fileName": "document_1729593000002_i9j0k1l2.pdf",
+#         "originalName": "document.pdf",
+#         "fileUrl": "http://minio-server:9000/uploads/document_1729593000002_i9j0k1l2.pdf",
+#         "fileSize": 524288,
+#         "mimeType": "application/pdf",
+#         "bucket": "uploads",
+#         "etag": "ghi789jkl012",
+#         "uploadedAt": "2025-10-22T10:30:02.000Z"
+#       }
+#     ],
+#     "count": 3,
+#     "totalSize": 882688
+#   }
+# }
+
+# Error Response (400 Bad Request):
+# {
+#   "success": false,
+#   "error": "No files provided. Use 'files' field name."
+# }
+
+# Error Response (400 Bad Request - Too Many Files):
+# {
+#   "success": false,
+#   "error": "Too many files. Maximum is 10 files at once."
+# }
+
+###
+
+### ==============================================
+### 4. GET FILE INFO
+### ==============================================
+
+GET {{baseUrl}}/api/upload/info/example_1729593000000_a1b2c3d4e5f6g7h8.pdf
+
+# Example Response (200 OK):
+# {
+#   "success": true,
+#   "data": {
+#     "fileName": "example_1729593000000_a1b2c3d4e5f6g7h8.pdf",
+#     "size": 524288,
+#     "etag": "d41d8cd98f00b204e9800998ecf8427e",
+#     "lastModified": "2025-10-22T10:30:00.000Z",
+#     "metaData": {
+#       "content-type": "application/pdf",
+#       "x-amz-meta-original-name": "example.pdf"
+#     }
+#   }
+# }
+
+# Error Response (404 Not Found):
+# {
+#   "success": false,
+#   "error": "File not found",
+#   "message": "The specified key does not exist."
+# }
+
+###
+
+### ==============================================
+### 5. LIST ALL FILES
+### ==============================================
+
+GET {{baseUrl}}/api/upload/list
+
+# Example Response (200 OK):
+# {
+#   "success": true,
+#   "count": 5,
+#   "data": [
+#     {
+#       "fileName": "example_1729593000000_a1b2c3d4.pdf",
+#       "size": 524288,
+#       "lastModified": "2025-10-22T10:30:00.000Z",
+#       "etag": "d41d8cd98f00b204e9800998ecf8427e"
+#     },
+#     {
+#       "fileName": "image1_1729593000001_e5f6g7h8.jpg",
+#       "size": 204800,
+#       "lastModified": "2025-10-22T10:31:00.000Z",
+#       "etag": "abc123def456ghi789jkl012"
+#     }
+#   ]
+# }
+
+###
+
+### ==============================================
+### 6. LIST FILES WITH PREFIX FILTER
+### ==============================================
+
+GET {{baseUrl}}/api/upload/list?prefix=image
+
+# Example Response (200 OK):
+# {
+#   "success": true,
+#   "count": 2,
+#   "data": [
+#     {
+#       "fileName": "image1_1729593000000_a1b2c3d4.jpg",
+#       "size": 204800,
+#       "lastModified": "2025-10-22T10:30:00.000Z",
+#       "etag": "abc123"
+#     },
+#     {
+#       "fileName": "image2_1729593000001_e5f6g7h8.png",
+#       "size": 153600,
+#       "lastModified": "2025-10-22T10:31:00.000Z",
+#       "etag": "def456"
+#     }
+#   ]
+# }
+
+###
+
+### ==============================================
+### 7. DELETE FILE
+### ==============================================
+
+DELETE {{baseUrl}}/api/upload/example_1729593000000_a1b2c3d4e5f6g7h8.pdf
+
+# Example Response (200 OK):
+# {
+#   "success": true,
+#   "message": "File deleted successfully",
+#   "fileName": "example_1729593000000_a1b2c3d4e5f6g7h8.pdf"
+# }
+
+# Error Response (404 Not Found):
+# {
+#   "success": false,
+#   "error": "Failed to delete file",
+#   "message": "The specified key does not exist."
+# }
+
+###
+
+### ==============================================
+### ALLOWED FILE TYPES
+### ==============================================
+### Images: .jpg, .jpeg, .png, .gif, .webp, .svg
+### Documents: .pdf, .doc, .docx, .xls, .xlsx, .ppt, .pptx
+### Text: .txt, .csv
+### Archives: .zip, .rar, .7z
+### Videos: .mp4, .mpeg, .mov, .avi, .wmv
+### Audio: .mp3, .wav, .ogg
+
+### ==============================================
+### LIMITS
+### ==============================================
+### Max File Size: 100MB per file
+### Max Files: 10 files per request (multiple upload)
+### Max Total Size: 1GB per request
+
+### ==============================================
+### NOTES
+### ==============================================
+### 1. Single upload uses field name: "file"
+### 2. Multiple upload uses field name: "files"
+### 3. Files are automatically renamed with timestamp and random hash
+### 4. Original filename is preserved in metadata
+### 5. Public read access is enabled on uploaded files
+### 6. File URLs are returned for direct access
