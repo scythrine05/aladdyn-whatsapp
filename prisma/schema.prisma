@@ -124,7 +124,7 @@ model Permission {
 }
 
 model Genie {
-  id            String          @id @default(cuid())
+  id            String          @id @default(uuid())
   websiteId     String          @unique
   websiteUrl    String
   name          String?
