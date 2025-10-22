@@ -111,7 +111,7 @@ export class MinIOService {
       ? `:${minioConfig.port}` 
       : '';
     
-    return `${protocol}://${host}${port}/${bucketName}/${fileName}`;
+    return `${process.env.MINIO_PUBLIC_ENDPOINT}/${bucketName}/${fileName}`;
   }
 
   /**
