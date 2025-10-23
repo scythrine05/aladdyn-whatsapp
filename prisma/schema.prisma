@@ -175,24 +175,25 @@ model ChatMessage {
 
 // New chat history models
 model Conversation {
-  id          String   @id @default(cuid())
-  userId      String
-  visitorId   String
-  sessionId   String
-  geniId      String   // Agent/Bot ID
-  title       String?  // Auto-generated from first message
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String   @id @default(cuid())
+  userId        String
+  visitorId     String
+  sessionId     String
+  geniId        String   // Agent/Bot ID
+  title         String?  // Auto-generated from first message
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
   lastMessageAt DateTime @default(now())
+  source        ConversationSource @default(CHATBOT)
   
   // Lead extraction fields
-  email           String?
-  name            String?
-  phoneNumber     String?
-  purpose         String?
-  requirement     String?   @db.Text
-  overallStatus   LeadStatus @default(JUNK)
-  meetingDetails  Json?     // Meeting info in JSON format
+  email         String?
+  name          String?
+  phoneNumber   String?
+  purpose       String?
+  requirement   String?   @db.Text
+  overallStatus LeadStatus @default(JUNK)
+  meetingDetails Json?    // Meeting info in JSON format
   
   messages    Message[]
 
@@ -211,6 +212,12 @@ enum LeadStatus {
   WARM_LEADS
   POTENTIAL_CLIENTS
   CONVERTED_CLIENTS
+}
+
+enum ConversationSource {
+  CHATBOT
+  INSTAGRAM
+  WHATSAPP
 }
 
 model Message {

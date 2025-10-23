@@ -1,0 +1,848 @@
+###############################################################################
+# LEADS API DOCUMENTATION
+# Professional lead management system with filtering, statistics, and status tracking
+###############################################################################
+
+@baseUrl = http://localhost:3050
+@geniId = geni-abc123xyz
+@conversationId = conv-123456789
+
+###############################################################################
+# 1. GET ALL LEADS
+# Retrieve leads with advanced filtering and cursor pagination
+###############################################################################
+
+### Get all leads for a geniId (basic)
+GET {{baseUrl}}/api/leads?geniId={{geniId}}
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [
+#     {
+#       "id": "conv-123",
+#       "name": "John Doe",
+#       "email": "john@example.com",
+#       "phoneNumber": "+919876543210",
+#       "purpose": "Looking for web development services",
+#       "requirement": "E-commerce website with payment integration",
+#       "overallStatus": "PROSPECTS",
+#       "visitorId": "visitor-abc123",
+#       "createdAt": "2025-10-22T10:30:00.000Z",
+#       "lastMessageAt": "2025-10-22T10:45:00.000Z",
+#       "_count": {
+#         "messages": 15
+#       }
+#     },
+#     {
+#       "id": "conv-124",
+#       "name": "Jane Smith",
+#       "email": "jane.smith@company.com",
+#       "phoneNumber": null,
+#       "purpose": "Mobile app development",
+#       "requirement": "iOS and Android app for food delivery",
+#       "overallStatus": "WARM_LEADS",
+#       "visitorId": "visitor-def456",
+#       "createdAt": "2025-10-22T11:00:00.000Z",
+#       "lastMessageAt": "2025-10-22T11:30:00.000Z",
+#       "_count": {
+#         "messages": 23
+#       }
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": "conv-125",
+#     "hasMore": true
+#   }
+# }
+
+###
+
+### Get leads with pagination (limit 20)
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&limit=20
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [ /* 20 leads */ ],
+#   "pagination": {
+#     "nextCursor": "conv-140",
+#     "hasMore": true
+#   }
+# }
+
+###
+
+### Get next page using cursor
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&limit=20&cursor=conv-140
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [ /* Next 20 leads */ ],
+#   "pagination": {
+#     "nextCursor": "conv-160",
+#     "hasMore": true
+#   }
+# }
+
+###
+
+### Filter by status: JUNK
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=JUNK
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [
+#     {
+#       "id": "conv-200",
+#       "name": null,
+#       "email": null,
+#       "phoneNumber": null,
+#       "purpose": null,
+#       "requirement": null,
+#       "overallStatus": "JUNK",
+#       "visitorId": "visitor-xyz789",
+#       "createdAt": "2025-10-22T09:00:00.000Z",
+#       "lastMessageAt": "2025-10-22T09:05:00.000Z",
+#       "_count": {
+#         "messages": 2
+#       }
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": null,
+#     "hasMore": false
+#   }
+# }
+
+###
+
+### Filter by status: PROSPECTS
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=PROSPECTS&limit=30
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [ /* Only PROSPECTS leads */ ],
+#   "pagination": {
+#     "nextCursor": "conv-145",
+#     "hasMore": true
+#   }
+# }
+
+###
+
+### Filter by status: WARM_LEADS
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=WARM_LEADS
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [
+#     {
+#       "id": "conv-124",
+#       "name": "Jane Smith",
+#       "email": "jane.smith@company.com",
+#       "phoneNumber": "+919998887776",
+#       "purpose": "Mobile app development",
+#       "requirement": "iOS and Android app for food delivery",
+#       "overallStatus": "WARM_LEADS",
+#       "visitorId": "visitor-def456",
+#       "createdAt": "2025-10-22T11:00:00.000Z",
+#       "lastMessageAt": "2025-10-22T11:30:00.000Z",
+#       "_count": {
+#         "messages": 23
+#       }
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": null,
+#     "hasMore": false
+#   }
+# }
+
+###
+
+### Filter by status: POTENTIAL_CLIENTS
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=POTENTIAL_CLIENTS
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [
+#     {
+#       "id": "conv-150",
+#       "name": "Michael Johnson",
+#       "email": "michael@startup.io",
+#       "phoneNumber": "+919876543210",
+#       "purpose": "Enterprise software solution",
+#       "requirement": "Custom CRM with AI features",
+#       "overallStatus": "POTENTIAL_CLIENTS",
+#       "visitorId": "visitor-ghi789",
+#       "createdAt": "2025-10-22T12:00:00.000Z",
+#       "lastMessageAt": "2025-10-22T14:30:00.000Z",
+#       "_count": {
+#         "messages": 45
+#       }
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": null,
+#     "hasMore": false
+#   }
+# }
+
+###
+
+### Filter by status: CONVERTED_CLIENTS
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=CONVERTED_CLIENTS
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [
+#     {
+#       "id": "conv-175",
+#       "name": "Sarah Williams",
+#       "email": "sarah@enterprise.com",
+#       "phoneNumber": "+919123456789",
+#       "purpose": "AI chatbot development",
+#       "requirement": "Custom AI chatbot with GPT-4",
+#       "overallStatus": "CONVERTED_CLIENTS",
+#       "visitorId": "visitor-jkl012",
+#       "createdAt": "2025-10-21T10:00:00.000Z",
+#       "lastMessageAt": "2025-10-22T16:00:00.000Z",
+#       "_count": {
+#         "messages": 67
+#       }
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": null,
+#     "hasMore": false
+#   }
+# }
+
+###
+
+### Filter leads with email only
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&hasEmail=true
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [
+#     {
+#       "id": "conv-123",
+#       "name": "John Doe",
+#       "email": "john@example.com",
+#       "phoneNumber": null,
+#       "purpose": "Web development",
+#       "requirement": "E-commerce website",
+#       "overallStatus": "PROSPECTS",
+#       "visitorId": "visitor-abc123",
+#       "createdAt": "2025-10-22T10:30:00.000Z",
+#       "lastMessageAt": "2025-10-22T10:45:00.000Z",
+#       "_count": {
+#         "messages": 15
+#       }
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": "conv-126",
+#     "hasMore": true
+#   }
+# }
+
+###
+
+### Filter leads with phone number only
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&hasPhone=true
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [
+#     {
+#       "id": "conv-124",
+#       "name": "Jane Smith",
+#       "email": null,
+#       "phoneNumber": "+919998887776",
+#       "purpose": "Mobile app development",
+#       "requirement": "iOS and Android app",
+#       "overallStatus": "WARM_LEADS",
+#       "visitorId": "visitor-def456",
+#       "createdAt": "2025-10-22T11:00:00.000Z",
+#       "lastMessageAt": "2025-10-22T11:30:00.000Z",
+#       "_count": {
+#         "messages": 23
+#       }
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": "conv-127",
+#     "hasMore": true
+#   }
+# }
+
+###
+
+### Filter leads with both email AND phone
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&hasEmail=true&hasPhone=true
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [
+#     {
+#       "id": "conv-150",
+#       "name": "Michael Johnson",
+#       "email": "michael@startup.io",
+#       "phoneNumber": "+919876543210",
+#       "purpose": "Enterprise software solution",
+#       "requirement": "Custom CRM with AI features",
+#       "overallStatus": "POTENTIAL_CLIENTS",
+#       "visitorId": "visitor-ghi789",
+#       "createdAt": "2025-10-22T12:00:00.000Z",
+#       "lastMessageAt": "2025-10-22T14:30:00.000Z",
+#       "_count": {
+#         "messages": 45
+#       }
+#     }
+#   ],
+#   "pagination": {
+#     "nextCursor": "conv-151",
+#     "hasMore": true
+#   }
+# }
+
+###
+
+### Combined filters: PROSPECTS with email
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=PROSPECTS&hasEmail=true&limit=50
+
+### Response:
+# {
+#   "success": true,
+#   "leads": [ /* PROSPECTS leads with email */ ],
+#   "pagination": {
+#     "nextCursor": "conv-155",
+#     "hasMore": true
+#   }
+# }
+
+###
+
+### ERROR: Missing geniId
+GET {{baseUrl}}/api/leads
+
+### Response:
+# {
+#   "success": false,
+#   "error": "geniId is required"
+# }
+
+###
+
+###############################################################################
+# 2. GET SINGLE LEAD DETAILS
+# Retrieve complete lead information with full conversation history
+###############################################################################
+
+### Get single lead with messages
+GET {{baseUrl}}/api/leads/{{conversationId}}
+
+### Response:
+# {
+#   "success": true,
+#   "lead": {
+#     "id": "conv-123456789",
+#     "title": "What is AI?",
+#     "userId": "user-abc123",
+#     "visitorId": "visitor-xyz789",
+#     "sessionId": "session-abc123xyz",
+#     "geniId": "geni-abc123xyz",
+#     "name": "John Doe",
+#     "email": "john@example.com",
+#     "phoneNumber": "+919876543210",
+#     "purpose": "Looking for web development services",
+#     "requirement": "E-commerce website with payment integration",
+#     "overallStatus": "PROSPECTS",
+#     "meetingDetails": null,
+#     "createdAt": "2025-10-22T10:30:00.000Z",
+#     "lastMessageAt": "2025-10-22T10:45:00.000Z",
+#     "messages": [
+#       {
+#         "id": "msg-001",
+#         "conversationId": "conv-123456789",
+#         "role": "user",
+#         "content": "Hi, I need help with building an e-commerce website",
+#         "sources": null,
+#         "metadata": null,
+#         "createdAt": "2025-10-22T10:30:00.000Z"
+#       },
+#       {
+#         "id": "msg-002",
+#         "conversationId": "conv-123456789",
+#         "role": "assistant",
+#         "content": "Hello! I'd be happy to help you with your e-commerce website. Could you tell me more about your requirements?",
+#         "sources": [
+#           {
+#             "text": "We specialize in e-commerce solutions...",
+#             "score": 0.95,
+#             "metadata": {
+#               "source": "services.md"
+#             }
+#           }
+#         ],
+#         "metadata": {
+#           "model": "gpt-4o-mini",
+#           "tokens": 150
+#         },
+#         "createdAt": "2025-10-22T10:30:05.000Z"
+#       },
+#       {
+#         "id": "msg-003",
+#         "conversationId": "conv-123456789",
+#         "role": "user",
+#         "content": "I need payment gateway integration and inventory management",
+#         "sources": null,
+#         "metadata": null,
+#         "createdAt": "2025-10-22T10:31:00.000Z"
+#       },
+#       {
+#         "id": "msg-004",
+#         "conversationId": "conv-123456789",
+#         "role": "assistant",
+#         "content": "Great! We can integrate popular payment gateways like Stripe, PayPal, and Razorpay. For inventory management, we offer real-time tracking systems. What's your email so I can send you a detailed proposal?",
+#         "sources": [
+#           {
+#             "text": "Payment gateway integration capabilities...",
+#             "score": 0.92
+#           }
+#         ],
+#         "metadata": {
+#           "model": "gpt-4o-mini",
+#           "tokens": 180
+#         },
+#         "createdAt": "2025-10-22T10:31:10.000Z"
+#       },
+#       {
+#         "id": "msg-005",
+#         "conversationId": "conv-123456789",
+#         "role": "user",
+#         "content": "My email is john@example.com and phone is +919876543210",
+#         "sources": null,
+#         "metadata": null,
+#         "createdAt": "2025-10-22T10:32:00.000Z"
+#       }
+#     ]
+#   }
+# }
+
+###
+
+### Get single lead - limit messages to 10
+GET {{baseUrl}}/api/leads/conv-123456789
+
+### Response:
+# {
+#   "success": true,
+#   "lead": {
+#     "id": "conv-123456789",
+#     /* ... lead details ... */
+#     "messages": [ /* First 50 messages in chronological order */ ]
+#   }
+# }
+
+###
+
+### ERROR: Lead not found
+GET {{baseUrl}}/api/leads/invalid-conversation-id
+
+### Response:
+# {
+#   "success": false,
+#   "error": "Lead not found"
+# }
+
+###
+
+### ERROR: Missing conversationId
+GET {{baseUrl}}/api/leads/
+
+### Response:
+# {
+#   "success": false,
+#   "error": "conversationId is required"
+# }
+
+###
+
+###############################################################################
+# 3. UPDATE LEAD STATUS
+# Change lead qualification status in the sales pipeline
+###############################################################################
+
+### Update status to JUNK
+PUT {{baseUrl}}/api/leads/{{conversationId}}/status
+Content-Type: application/json
+
+{
+  "status": "JUNK"
+}
+
+### Response:
+# {
+#   "success": true,
+#   "lead": {
+#     "id": "conv-123456789",
+#     "title": "What is AI?",
+#     "userId": "user-abc123",
+#     "visitorId": "visitor-xyz789",
+#     "sessionId": "session-abc123xyz",
+#     "geniId": "geni-abc123xyz",
+#     "name": "John Doe",
+#     "email": "john@example.com",
+#     "phoneNumber": "+919876543210",
+#     "purpose": "Looking for web development services",
+#     "requirement": "E-commerce website with payment integration",
+#     "overallStatus": "JUNK",
+#     "meetingDetails": null,
+#     "createdAt": "2025-10-22T10:30:00.000Z",
+#     "lastMessageAt": "2025-10-22T10:45:00.000Z"
+#   }
+# }
+
+###
+
+### Update status to PROSPECTS
+PUT {{baseUrl}}/api/leads/{{conversationId}}/status
+Content-Type: application/json
+
+{
+  "status": "PROSPECTS"
+}
+
+### Response:
+# {
+#   "success": true,
+#   "lead": {
+#     "id": "conv-123456789",
+#     "overallStatus": "PROSPECTS",
+#     /* ... other fields ... */
+#   }
+# }
+
+###
+
+### Update status to WARM_LEADS
+PUT {{baseUrl}}/api/leads/{{conversationId}}/status
+Content-Type: application/json
+
+{
+  "status": "WARM_LEADS"
+}
+
+### Response:
+# {
+#   "success": true,
+#   "lead": {
+#     "id": "conv-123456789",
+#     "overallStatus": "WARM_LEADS",
+#     /* ... other fields ... */
+#   }
+# }
+
+###
+
+### Update status to POTENTIAL_CLIENTS
+PUT {{baseUrl}}/api/leads/{{conversationId}}/status
+Content-Type: application/json
+
+{
+  "status": "POTENTIAL_CLIENTS"
+}
+
+### Response:
+# {
+#   "success": true,
+#   "lead": {
+#     "id": "conv-123456789",
+#     "overallStatus": "POTENTIAL_CLIENTS",
+#     /* ... other fields ... */
+#   }
+# }
+
+###
+
+### Update status to CONVERTED_CLIENTS
+PUT {{baseUrl}}/api/leads/{{conversationId}}/status
+Content-Type: application/json
+
+{
+  "status": "CONVERTED_CLIENTS"
+}
+
+### Response:
+# {
+#   "success": true,
+#   "lead": {
+#     "id": "conv-123456789",
+#     "overallStatus": "CONVERTED_CLIENTS",
+#     /* ... other fields ... */
+#   }
+# }
+
+###
+
+### ERROR: Invalid status
+PUT {{baseUrl}}/api/leads/{{conversationId}}/status
+Content-Type: application/json
+
+{
+  "status": "INVALID_STATUS"
+}
+
+### Response:
+# {
+#   "success": false,
+#   "error": "Valid status is required"
+# }
+
+###
+
+### ERROR: Missing status
+PUT {{baseUrl}}/api/leads/{{conversationId}}/status
+Content-Type: application/json
+
+{
+}
+
+### Response:
+# {
+#   "success": false,
+#   "error": "Valid status is required"
+# }
+
+###
+
+### ERROR: Missing conversationId
+PUT {{baseUrl}}/api/leads//status
+Content-Type: application/json
+
+{
+  "status": "PROSPECTS"
+}
+
+### Response:
+# {
+#   "success": false,
+#   "error": "conversationId is required"
+# }
+
+###
+
+###############################################################################
+# 4. GET LEAD STATISTICS
+# Dashboard metrics for lead management and analytics
+###############################################################################
+
+### Get lead statistics for geniId
+GET {{baseUrl}}/api/leads/stats/{{geniId}}
+
+### Response:
+# {
+#   "success": true,
+#   "stats": {
+#     "total": 156,
+#     "withEmail": 89,
+#     "withPhone": 45
+#   }
+# }
+
+###
+
+### Example with detailed breakdown
+GET {{baseUrl}}/api/leads/stats/geni-abc123xyz
+
+### Response:
+# {
+#   "success": true,
+#   "stats": {
+#     "total": 250,
+#     "withEmail": 125,
+#     "withPhone": 67
+#   }
+# }
+
+# Note: This gives you:
+# - Total conversations for this geni
+# - How many have email addresses
+# - How many have phone numbers
+# - You can calculate conversion rates from this data
+
+###
+
+### ERROR: Missing geniId
+GET {{baseUrl}}/api/leads/stats/
+
+### Response:
+# {
+#   "success": false,
+#   "error": "geniId is required"
+# }
+
+###
+
+###############################################################################
+# LEAD STATUS LIFECYCLE
+###############################################################################
+
+# Status Flow:
+# 
+# 1. JUNK
+#    - No contact information
+#    - Spam or irrelevant queries
+#    - No business value
+#
+# 2. PROSPECTS
+#    - Has email OR phone number
+#    - Showed initial interest
+#    - Not yet engaged deeply
+#
+# 3. WARM_LEADS
+#    - Active conversation
+#    - Asked specific questions
+#    - Shared requirements
+#    - High engagement
+#
+# 4. POTENTIAL_CLIENTS
+#    - Ready to buy
+#    - Requested proposal/quote
+#    - Budget discussion
+#    - Timeline discussion
+#
+# 5. CONVERTED_CLIENTS
+#    - Deal closed
+#    - Payment received
+#    - Project started
+#    - Customer success
+
+###############################################################################
+# USE CASES
+###############################################################################
+
+### USE CASE 1: Admin Dashboard Load
+# Step 1: Get statistics
+GET {{baseUrl}}/api/leads/stats/{{geniId}}
+
+# Step 2: Get all leads (first page)
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&limit=20
+
+# Step 3: Load more with pagination
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&limit=20&cursor=conv-140
+
+###
+
+### USE CASE 2: Lead Qualification Workflow
+# Step 1: Get all unqualified leads
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=PROSPECTS
+
+# Step 2: View lead details
+GET {{baseUrl}}/api/leads/conv-123
+
+# Step 3: Qualify as warm lead
+PUT {{baseUrl}}/api/leads/conv-123/status
+Content-Type: application/json
+
+{
+  "status": "WARM_LEADS"
+}
+
+###
+
+### USE CASE 3: Find Hot Leads
+# Get all potential clients with both email and phone
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=POTENTIAL_CLIENTS&hasEmail=true&hasPhone=true
+
+###
+
+### USE CASE 4: Sales Pipeline Report
+# Step 1: Get stats
+GET {{baseUrl}}/api/leads/stats/{{geniId}}
+
+# Step 2: Get each status bucket
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=PROSPECTS
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=WARM_LEADS
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=POTENTIAL_CLIENTS
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&status=CONVERTED_CLIENTS
+
+###
+
+### USE CASE 5: Contact List Export
+# Get all leads with email
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&hasEmail=true&limit=100
+
+# Get all leads with phone
+GET {{baseUrl}}/api/leads?geniId={{geniId}}&hasPhone=true&limit=100
+
+###
+
+###############################################################################
+# PERFORMANCE TIPS
+###############################################################################
+
+# 1. Pagination
+#    - Use cursor-based pagination for large datasets
+#    - Keep limit between 20-50 for best UX
+#    - Loop until hasMore=false for full export
+
+# 2. Filtering
+#    - Combine filters to narrow results
+#    - Use status filters for pipeline views
+#    - Use hasEmail/hasPhone for contact lists
+
+# 3. Statistics
+#    - Cache stats endpoint response
+#    - Refresh every 5-10 minutes
+#    - Use for dashboard widgets
+
+# 4. Message Loading
+#    - Single lead endpoint returns first 50 messages
+#    - Load more on demand if conversation is long
+#    - Messages are in chronological order
+
+###############################################################################
+# ERROR CODES SUMMARY
+###############################################################################
+
+# 400 Bad Request
+#   - Missing required parameters (geniId, status, etc.)
+#   - Invalid status value
+#   - Invalid conversationId format
+
+# 404 Not Found
+#   - Conversation/Lead not found
+#   - Invalid conversationId
+
+# 500 Internal Server Error
+#   - Database connection issues
+#   - Unexpected server errors
+
+###############################################################################
+# NOTES
+###############################################################################
+
+# - All timestamps are in ISO 8601 format (UTC)
+# - Cursor pagination is more efficient than offset
+# - Status updates are logged automatically
+# - Messages are ordered chronologically (oldest first)
+# - Lead data extracted automatically during chat
+# - Email/phone captured via ###LEAD_DATA### marker in GPT response
+# - Original visitor tracking preserved in visitorId
+# - Session tracking via sessionId for analytics
+
+###############################################################################

@@ -93,6 +93,7 @@ router.get('/', async (req: Request, res: Response) => {
         visitorId: true,
         createdAt: true,
         lastMessageAt: true,
+        source: true,
         _count: {
           select: { messages: true },
         },
