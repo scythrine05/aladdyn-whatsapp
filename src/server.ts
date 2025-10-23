@@ -522,7 +522,7 @@ function getLocalIPAddress(): string {
   return 'localhost';
 }
 
-// Start server
+// Start server ipv6 plus ipv4 
 {
   const server = app.listen(PORT, '0.0.0.0', () => {
     const localIP = getLocalIPAddress();
