@@ -77,12 +77,12 @@ export class GenieController {
 
       // Structure the data - group all genies by owner
       const allGenies = [
-        ...userGenies.map(genie => ({
+        ...userGenies.map((genie: any) => ({
           ...genie,
           owner: { name: req.user?.name || 'Your', email: req.user?.email || '' },
           role: 'owner'
         })),
-        ...collaborationGenies.map(collab => ({
+        ...collaborationGenies.map((collab: any) => ({
           ...collab.genie,
           owner: collab.genie.user,
           role: collab.role

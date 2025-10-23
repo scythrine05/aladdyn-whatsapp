@@ -28,7 +28,7 @@ export const createError = (message: string, statusCode: number = 500): AppError
   return new CustomError(message, statusCode);
 };
 
-export const handlePrismaError = (error: Prisma.PrismaClientKnownRequestError): AppError => {
+export const handlePrismaError = (error: any): AppError => {
   switch (error.code) {
     case 'P2002':
       return createError('A record with this information already exists', 409);
@@ -60,7 +60,7 @@ export const errorHandler = (
   let isOperational = error.isOperational !== false;
 
   // Handle Prisma errors
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+  if (error && typeof error === 'object' && 'code' in error) {
     const prismaError = handlePrismaError(error);
     statusCode = prismaError.statusCode || 500;
     message = prismaError.message;

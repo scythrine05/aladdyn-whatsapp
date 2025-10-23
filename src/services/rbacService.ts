@@ -173,7 +173,7 @@ export class RBACService {
         orderBy: { name: 'asc' },
       });
 
-      return roles.map(role => ({
+      return roles.map((role: any) => ({
         id: role.id,
         name: role.name,
         permissions: role.permissions as string[],
@@ -192,7 +192,7 @@ export class RBACService {
         orderBy: { name: 'asc' },
       });
 
-      return permissions.map(permission => ({
+      return permissions.map((permission: any) => ({
         id: permission.id,
         name: permission.name,
         resource: permission.resource,

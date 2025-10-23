@@ -219,6 +219,50 @@ export class AuthController {
     res.json(response);
   });
 
+  verifyToken = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const user = req.user as AuthUser;
+
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        error: 'Not authenticated',
+      });
+      return;
+    }
+
+    // Get fresh user data from database to ensure token is still valid
+    const freshUser = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        image: true,
+        emailVerified: true,
+        twoFactorEnabled: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!freshUser) {
+      res.status(404).json({
+        success: false,
+        error: 'User not found',
+      });
+      return;
+    }
+
+    const response: ApiResponse<typeof freshUser> = {
+      success: true,
+      data: freshUser,
+      message: 'Token verified successfully',
+    };
+
+    res.json(response);
+  });
+
   enableTwoFactor = asyncHandler(async (req: Request, res: Response): Promise<void> => {
     const user = req.user as AuthUser;
 

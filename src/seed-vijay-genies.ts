@@ -161,7 +161,7 @@ async function seedVijayGenies() {
     });
 
     console.log('Vijay\'s Project Genies:');
-    vijayGenies.forEach((genie, index) => {
+    vijayGenies.forEach((genie: any, index: any) => {
       console.log(`  ${index + 1}. ${genie.name}`);
       console.log(`     URL: ${genie.websiteUrl}`);
       console.log(`     Stage: ${genie.stage}/5, Status: ${genie.status}\n`);

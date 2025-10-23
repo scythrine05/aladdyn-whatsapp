@@ -130,7 +130,7 @@ async function seedPricingPlans() {
     console.log('\n📋 Pricing Plans:');
     console.log('================\n');
     
-    allPlans.forEach((plan) => {
+    allPlans.forEach((plan: any) => {
       console.log(`${plan.displayName} (${plan.name})`);
       console.log(`  Price: ₹${plan.price}/${plan.interval}`);
       console.log(`  Apps: ${plan.maxApps} ${plan.appType} app(s)`);

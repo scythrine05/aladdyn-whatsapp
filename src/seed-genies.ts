@@ -99,7 +99,7 @@ async function seedGenies() {
       },
     });
 
-    createdGenies.forEach((genie, index) => {
+    createdGenies.forEach((genie: any, index: any) => {
       console.log(`${index + 1}. ${genie.name || 'Unnamed Genie'}`);
       console.log(`   URL: ${genie.websiteUrl}`);
       console.log(`   Type: ${genie.type} (${genie.website_type})`);

@@ -144,7 +144,7 @@ export const initializeChatbot = async (req: Request, res: Response): Promise<vo
       response.conversations = [];
     } else {
       // Returning visitor - send conversation history
-      response.conversations = existingConversations.map((conv) => ({
+      response.conversations = existingConversations.map((conv: any) => ({
         id: conv.id,
         title: conv.title,
         messageCount: conv._count.messages,

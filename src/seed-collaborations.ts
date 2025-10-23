@@ -100,7 +100,7 @@ async function seedCollaborations() {
     });
 
     // Group by user
-    const userCollaborations = collaborations.reduce((acc, collab) => {
+    const userCollaborations = collaborations.reduce((acc: any, collab: any) => {
       const userKey = collab.user.email;
       if (!acc[userKey]) {
         acc[userKey] = {

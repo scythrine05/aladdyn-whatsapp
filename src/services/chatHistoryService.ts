@@ -127,7 +127,7 @@ export async function saveMessages(data: SaveMessageData): Promise<void> {
       await findOrCreateConversation(userId, visitorId, sessionId, geniId, userMessage);
 
     // Save both messages in a transaction
-    await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx: any) => {
       // Save user message
       await tx.message.create({
         data: {
@@ -267,7 +267,7 @@ export async function getUserConversations(
       },
     });
 
-    return conversations.map((conv) => ({
+    return conversations.map((conv: any) => ({
       id: conv.id,
       title: conv.title,
       lastMessageAt: conv.lastMessageAt,

@@ -40,7 +40,7 @@ async function fixUserMapping() {
 
     logger.info(`Found ${collaborations.length} collaborations for n@n.com`);
 
-    collaborations.forEach(collab => {
+    collaborations.forEach((collab: any) => {
       logger.info(`- ${collab.genie.name} (${collab.role}) owned by ${collab.genie.user?.name}`);
     });
 

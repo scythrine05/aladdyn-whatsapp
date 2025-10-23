@@ -25,6 +25,9 @@ router.post('/logout', authenticate, authController.logout);
 // Get current user
 router.get('/me', authenticate, authController.getCurrentUser);
 
+// Verify token endpoint
+router.post('/verify-token', authenticate, authController.verifyToken);
+
 // Two-factor authentication routes
 router.post(
   '/2fa/enable',

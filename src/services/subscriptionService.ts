@@ -1,4 +1,5 @@
-import { PrismaClient, SubscriptionStatus, PaymentStatus } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
+import { SubscriptionStatus, PaymentStatus } from '@prisma/client';
 import { RazorpayService } from './razorpayService';
 import { createLogger } from '@/utils/logger';
 
