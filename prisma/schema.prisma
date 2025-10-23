@@ -242,6 +242,24 @@ model Prompt {
   @@map("prompts")
 }
 
+model Document {
+  id          String   @id @default(uuid())
+  genieId     String
+  fileName    String
+  originalName String
+  fileUrl     String   @db.Text
+  fileSize    Int
+  mimeType    String
+  bucket      String
+  etag        String?
+  uploadedAt  DateTime @default(now())
+
+  genie       Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
+
+  @@index([genieId])
+  @@map("documents")
+}
+
 model Quality {
   id          String   @id @default(cuid())
   promptId    String
