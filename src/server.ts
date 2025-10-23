@@ -529,7 +529,7 @@ function getLocalIPAddress(): string {
     
     logger.info('Server started successfully', {
       port: PORT,
-      host: '0.0.0.0',
+      host: '::',
       localIP,
       environment: env.NODE_ENV,
       nodeVersion: process.version,
