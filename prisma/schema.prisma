@@ -126,7 +126,7 @@ model Permission {
 
 model Genie {
   id            String          @id @default(uuid())
-  websiteId     String          @unique
+  websiteId     String          
   websiteUrl    String
   name          String?
   type          String          @default("onboarding") // onboarding, normal
