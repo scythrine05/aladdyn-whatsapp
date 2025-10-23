@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { createLogger } from '../utils/logger';
+import { stat } from 'fs';
 
 const router = Router();
 const prisma = new PrismaClient();
@@ -67,8 +68,10 @@ router.get('/', async (req: Request, res: Response) => {
       geniId,
     };
 
-    if (status) {
+    if (status && status !== 'ONLY_LEADS') {
       where.overallStatus = status;
+    }else{
+      where.overallStatus = ['PROSPECTS', 'WARM_LEADS', 'POTENTIAL_CLIENTS', 'CONVERTED_CLIENTS'];
     }
 
     if (hasEmail === 'true') {
