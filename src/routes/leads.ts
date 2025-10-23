@@ -70,8 +70,11 @@ router.get('/', async (req: Request, res: Response) => {
 
     if (status && status !== 'ONLY_LEADS') {
       where.overallStatus = status;
-    }else{
-      where.overallStatus = ['PROSPECTS', 'WARM_LEADS', 'POTENTIAL_CLIENTS', 'CONVERTED_CLIENTS'];
+    } else {
+      // Use 'in' operator for multiple values
+      where.overallStatus = { 
+        in: ['PROSPECTS', 'WARM_LEADS', 'POTENTIAL_CLIENTS', 'CONVERTED_CLIENTS'] 
+      };
     }
 
     if (hasEmail === 'true') {
