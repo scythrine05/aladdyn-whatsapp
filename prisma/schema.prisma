@@ -19,6 +19,7 @@ model User {
   password  String?  // Added for simple auth
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  isAuthenticated Boolean @default(false)
 
   // BetterAuth required fields
   emailVerified Boolean   @default(false)

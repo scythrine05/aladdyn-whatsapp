@@ -1,10 +1,11 @@
 /**
  * Simple Agent Controller
- * Proxy for external vector database service
+ * Proxy for external vector database service with authentication & rate limiting
  */
 
 import { Request, Response } from 'express';
 import OpenAI from 'openai';
+import { PrismaClient } from '@prisma/client';
 import { createLogger } from '../utils/logger.js';
 import { vectorServiceClient } from '../services/vectorServiceClient.js';
 import { getClientInfo } from '../lib/ip.js';
@@ -21,6 +22,9 @@ const logger = createLogger({ service: 'simple-agent-controller' });
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
+
+// Initialize Prisma for database operations
+const prisma = new PrismaClient();
 
 export class SimpleAgentController {
   /**
@@ -57,18 +61,18 @@ export class SimpleAgentController {
   };
 
   /**
-   * Chat with AI using RAG with visitor tracking and chat history
+   * Chat with AI using RAG with visitor tracking, authentication, and rate limiting
    * POST /api/agent/chat
    */
   public chat = async (req: Request, res: Response): Promise<void> => {
     try {
-      const { geniId, query, limit = 3, conversationId } = req.body;
+      const { geniId, query, limit = 3, conversationId, userId: providedUserId } = req.body;
 
       // Validate required fields
       if (!geniId || !query) {
         res.status(400).json({
           success: false,
-          error: 'userId, geniId, and query are required',
+          error: 'geniId and query are required',
         });
         return;
       }
@@ -92,7 +96,7 @@ export class SimpleAgentController {
       const sessionId = generateSessionId(websiteId, visitorId);
       const userId = generateVisitId(sessionId);
 
-      logger.info('Chat request', { 
+      logger.info('Chat request initiated', { 
         userId,
         geniId,
         visitorId,
@@ -102,7 +106,106 @@ export class SimpleAgentController {
         conversationId,
       });
 
-      // Find or create conversation
+      // ============================================
+      // Step 1: Fetch Genie Details with User Info
+      // ============================================
+      let genieDetails = null;
+      let userDetails = null;
+      let isAuthenticated = false;
+      let messageCount = 0;
+
+      try {
+        genieDetails = await prisma.genie.findUnique({
+          where: { id: geniId },
+        });
+
+        if (!genieDetails) {
+          logger.warn('Genie not found', { geniId });
+          res.status(404).json({
+            success: false,
+            error: 'Genie not found',
+          });
+          return;
+        }
+
+        // Fetch user details separately if userId exists
+        if (genieDetails.userId) {
+          userDetails = await prisma.user.findUnique({
+            where: { id: genieDetails.userId },
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              isAuthenticated: true,
+            },
+          });
+
+          // Consider user authenticated if email is verified
+          isAuthenticated = userDetails?.isAuthenticated || false;
+        }
+
+        logger.info('Genie details retrieved', {
+          geniId,
+          userId: genieDetails.userId,
+          isAuthenticated,
+        });
+      } catch (genieError) {
+        logger.error('Error fetching genie details', { geniId, error: genieError });
+        res.status(500).json({
+          success: false,
+          error: 'Failed to fetch genie details',
+        });
+        return;
+      }
+
+      // ============================================
+      // Step 2: Authentication & Rate Limiting Check
+      // ============================================
+      if (!isAuthenticated) {
+        // Check message count for unauthenticated users
+        try {
+          messageCount = await prisma.message.count({
+            where: {
+              conversation: {
+                geniId: geniId,
+              },
+            },
+          });
+
+          logger.info('Unauthenticated user message count', {
+            geniId,
+            messageCount,
+          });
+
+          // Limit: Maximum 10 messages for unauthenticated users
+          if (messageCount >= 10) {
+            logger.warn('Unauthenticated user exceeded message limit', {
+              geniId,
+              messageCount,
+              limit: 10,
+            });
+
+            res.status(200).json({
+              success: true,
+              response: '🔐 Please login to continue using this chatbot. You have reached the maximum limit of 10 messages for anonymous users. Sign up now to unlock unlimited conversations!',
+              sources: [],
+              visitorId,
+              sessionId,
+              userId,
+              conversationId: conversationId || null,
+              requiresLogin: true,
+            });
+            return;
+          }
+        } catch (countError) {
+          logger.error('Error counting messages', { geniId, error: countError });
+          // Continue despite error - don't block the user
+        }
+      }
+
+      // ============================================
+      // Step 3: Find or Create Conversation
+      // ============================================
       let activeConversationId = conversationId;
       let conversationHistory: Array<{ role: string; content: string }> = [];
 
@@ -124,7 +227,6 @@ export class SimpleAgentController {
             conversationId,
             error: historyError,
           });
-          // Continue without history - don't fail the request
         }
       } else {
         // Create new conversation
@@ -144,11 +246,12 @@ export class SimpleAgentController {
           logger.error('Failed to create conversation', { 
             error: createError,
           });
-          // Continue without conversationId - don't fail the request
         }
       }
 
-      // Search for relevant documents
+      // ============================================
+      // Step 4: Vector Search & Response Generation
+      // ============================================
       const searchResults = await vectorServiceClient.search(geniId, query, limit);
 
       if (!searchResults.success || searchResults.resultsCount === 0) {
@@ -160,6 +263,12 @@ export class SimpleAgentController {
           sessionId,
           userId,
           conversationId: activeConversationId,
+          genie: {
+            id: genieDetails.id,
+            name: genieDetails.name,
+            type: genieDetails.type,
+          },
+          user: isAuthenticated ? userDetails : null,
         });
         return;
       }
@@ -175,7 +284,9 @@ export class SimpleAgentController {
         chunksCount: searchResults.resultsCount 
       });
 
-      // Set headers for streaming
+      // ============================================
+      // Step 5: Stream Response with SSE
+      // ============================================
       res.setHeader('Content-Type', 'text/event-stream');
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
@@ -185,7 +296,7 @@ export class SimpleAgentController {
         {
           role: 'system',
           content: `You are a helpful AI assistant. Answer the user's query based on the context from the documents.
-and use all your capabilities and try to make the user as a pontential lead. and try and convience the user to share his/her details.
+Use all your capabilities and try to make the user a potential lead. Try to convince the user to share their details.
 CRITICAL INSTRUCTION: Extract lead information (name, email, phone, requirement, purpose, company, budget) from the conversation.
 
 After your complete answer to the user, add THREE newlines followed by the marker "###LEAD_DATA###" and then the JSON data.
@@ -223,7 +334,7 @@ Context:\n${context}`,
         stream: true,
       });
 
-      // Send metadata first
+      // Send metadata first (includes genie and user details)
       const sources = searchResults.results.map(r => ({
         text: r.text.substring(0, 200) + '...',
         score: r.score,
@@ -235,7 +346,19 @@ Context:\n${context}`,
         userId,
         sessionId,
         conversationId: activeConversationId,
+        isAuthenticated,
         sources,
+        genie: {
+          id: genieDetails.id,
+          name: genieDetails.name,
+          type: genieDetails.type,
+          status: genieDetails.status,
+        },
+        user: isAuthenticated ? {
+          id: userDetails?.id,
+          email: userDetails?.email,
+          name: userDetails?.name,
+        } : null,
       })}\n\n`);
 
       // Collect the full response for history storage
@@ -326,14 +449,19 @@ Context:\n${context}`,
         fullResponse = cleaned ? cleaned.trim() : fullResponse;
       }
 
-      // Send completion signal
-      res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+      // Send completion signal with authentication status
+      res.write(`data: ${JSON.stringify({ 
+        type: 'done',
+        isAuthenticated,
+        messageCountRemaining: !isAuthenticated ? Math.max(0, 10 - messageCount - 1) : null,
+      })}\n\n`);
       res.end();
 
       logger.info('Chat response completed', { 
         userId,
         geniId,
         visitorId,
+        isAuthenticated,
       });
 
       // Save chat history in background (non-blocking)
@@ -351,9 +479,11 @@ Context:\n${context}`,
           model: 'gpt-4o-mini',
           timestamp: new Date().toISOString(),
           chunksUsed: searchResults.resultsCount,
+          isAuthenticated,
+          genieType: genieDetails.type,
         },
         conversationId: activeConversationId,
-        leadData: parsedLead, // Include extracted lead data
+        leadData: parsedLead,
       });
 
     } catch (error) {
