@@ -185,16 +185,45 @@ export class SimpleAgentController {
               limit: 10,
             });
 
-            res.status(200).json({
-              success: true,
-              response: '🔐 Please login to continue using this chatbot. You have reached the maximum limit of 10 messages for anonymous users. Sign up now to unlock unlimited conversations!',
-              sources: [],
-              visitorId,
-              sessionId,
+            // Send response as SSE stream (same format as chat)
+            res.setHeader('Content-Type', 'text/event-stream');
+            res.setHeader('Cache-Control', 'no-cache');
+            res.setHeader('Connection', 'keep-alive');
+
+            // Send metadata first
+            res.write(`data: ${JSON.stringify({ 
+              type: 'metadata',
               userId,
+              sessionId,
               conversationId: conversationId || null,
+              isAuthenticated: false,
               requiresLogin: true,
-            });
+              sources: [],
+              genie: {
+                id: genieDetails.id,
+                name: genieDetails.name,
+                type: genieDetails.type,
+                status: genieDetails.status,
+              },
+              user: null,
+            })}\n\n`);
+
+            // Send the login prompt as content
+            const loginMessage = '🔐 Please login to continue using this chatbot. You have reached the maximum limit of 10 messages for anonymous users. Sign up now to unlock unlimited conversations!';
+            res.write(`data: ${JSON.stringify({ 
+              type: 'content',
+              content: loginMessage
+            })}\n\n`);
+
+            // Send completion signal
+            res.write(`data: ${JSON.stringify({ 
+              type: 'done',
+              isAuthenticated: false,
+              messageCountRemaining: 0,
+              requiresLogin: true,
+            })}\n\n`);
+            
+            res.end();
             return;
           }
         } catch (countError) {
