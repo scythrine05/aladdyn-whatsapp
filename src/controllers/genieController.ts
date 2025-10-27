@@ -394,4 +394,102 @@ export class GenieController {
       });
     }
   });
+
+  // Get genie's current styling
+  getGenieStyling = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const userId = req.user?.id;
+    const { genieId } = req.params;
+
+    if (!userId) {
+      res.status(401).json({ success: false, error: 'Unauthorized' });
+      return;
+    }
+
+    if (!genieId) {
+      res.status(400).json({ success: false, error: 'Genie ID is required' });
+      return;
+    }
+
+    try {
+      // Find the genie - either owned by user or collaborated
+      const genie = await this.prisma.genie.findFirst({
+        where: {
+          id: genieId,
+          OR: [
+            { userId },
+            { 
+              collaborations: {
+                some: { userId }
+              }
+            }
+          ]
+        },
+      });
+
+      if (!genie) {
+        res.status(404).json({ 
+          success: false, 
+          error: 'Genie not found or you do not have access' 
+        });
+        return;
+      }
+
+      // Get styling from ChatbotCustomization table
+      const customization = await this.prisma.chatbotCustomization.findUnique({
+        where: { geniId: genieId },
+      });
+
+      let stylingData: any = null;
+
+      if (customization) {
+        // Convert ChatbotCustomization fields to styles format
+        stylingData = {
+          id: customization.id,
+          styles: {
+            headerBg: customization.headerBg,
+            headerText: customization.headerText,
+            botName: customization.botName,
+            botStatus: customization.botStatus,
+            botBubbleBg: customization.botBubbleBg,
+            botBubbleText: customization.botBubbleText,
+            userBubbleBg: customization.userBubbleBg,
+            userBubbleText: customization.userBubbleText,
+            bgFrom: customization.bgFrom,
+            bgTo: customization.bgTo,
+            fontSize: customization.fontSize,
+            fontFamily: customization.fontFamily,
+            botAvatar: customization.botAvatar,
+            userAvatar: customization.userAvatar,
+            inputBg: customization.inputBg,
+            inputBorder: customization.inputBorder,
+            inputText: customization.inputText,
+            inputPlaceholder: customization.inputPlaceholder,
+            buttonBg: customization.buttonBg,
+            buttonText: customization.buttonText,
+            buttonShadow: customization.buttonShadow,
+            buttonHover: customization.buttonHover,
+            borderRadius: customization.borderRadius,
+            shadow: customization.shadow,
+            welcomeMessage: customization.welcomeMessage,
+          },
+          createdAt: customization.createdAt,
+          updatedAt: customization.updatedAt,
+        };
+      }
+
+      const response: ApiResponse = {
+        success: true,
+        data: stylingData
+      };
+
+      logger.info(`Genie styling retrieved for ${genieId}`);
+      res.json(response);
+    } catch (error) {
+      logger.error('Failed to get genie styling:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to retrieve genie styling' 
+      });
+    }
+  });
 }

@@ -39,4 +39,11 @@ router.get('/:genieId/details', authenticate, genieController.getGenieDetails);
  */
 router.get('/:genieId/prompt', authenticate, genieController.getGeniePrompt);
 
+/**
+ * @route   GET /api/genies/:genieId/styling
+ * @desc    Get genie's current styling
+ * @access  Private
+ */
+router.get('/:genieId/styling', authenticate, genieController.getGenieStyling);
+
 export default router;
