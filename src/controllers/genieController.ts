@@ -214,4 +214,102 @@ export class GenieController {
 
     return Object.values(grouped);
   }
+
+  // Get genie details by ID
+  getGenieDetails = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const userId = req.user?.id;
+    const { genieId } = req.params;
+
+    if (!userId) {
+      res.status(401).json({ success: false, error: 'Unauthorized' });
+      return;
+    }
+
+    if (!genieId) {
+      res.status(400).json({ success: false, error: 'Genie ID is required' });
+      return;
+    }
+
+    try {
+      // Find the genie - either owned by user or collaborated
+      const genie = await this.prisma.genie.findFirst({
+        where: {
+          id: genieId,
+          OR: [
+            { userId }, // User owns the genie
+            { 
+              collaborations: {
+                some: { userId } // User is a collaborator
+              }
+            }
+          ]
+        },
+        select: {
+          id: true,
+          websiteId: true,
+          name: true,
+          status: true,
+          websiteUrl: true,
+          stage: true,
+          type: true,
+          website_type: true,
+          createdAt: true,
+          userId: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            }
+          },
+          collaborations: {
+            where: { userId },
+            select: {
+              role: true,
+            }
+          }
+        },
+      });
+
+      if (!genie) {
+        res.status(404).json({ 
+          success: false, 
+          error: 'Genie not found or you do not have access' 
+        });
+        return;
+      }
+
+      // Determine user's role
+      const isOwner = genie.userId === userId;
+      const role = isOwner ? 'owner' : (genie.collaborations[0]?.role || 'viewer');
+
+      const response: ApiResponse = {
+        success: true,
+        data: {
+          id: genie.id,
+          websiteId: genie.websiteId,
+          name: genie.name || 'Unnamed Genie',
+          status: genie.status === 'active' ? 'active' : 
+                 genie.status === 'processing' ? 'training' : 'inactive',
+          icon: this.getGenieIcon(genie.type, genie.website_type),
+          websiteUrl: genie.websiteUrl,
+          stage: genie.stage,
+          type: genie.type,
+          website_type: genie.website_type,
+          role: role,
+          owner: genie.user,
+          createdAt: genie.createdAt,
+        }
+      };
+
+      logger.info(`Genie details retrieved for ${genieId} by user ${userId}`);
+      res.json(response);
+    } catch (error) {
+      logger.error('Failed to get genie details:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to retrieve genie details' 
+      });
+    }
+  });
 }

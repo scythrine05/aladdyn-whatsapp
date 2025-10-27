@@ -25,4 +25,11 @@ router.get('/projects', authenticate, genieController.getProjectsAndGenies);
  */
 router.get('/', authenticate, genieController.getUserGenies);
 
+/**
+ * @route   GET /api/genies/:genieId/details
+ * @desc    Get genie details by ID
+ * @access  Private
+ */
+router.get('/:genieId/details', authenticate, genieController.getGenieDetails);
+
 export default router;
