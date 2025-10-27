@@ -32,4 +32,11 @@ router.get('/', authenticate, genieController.getUserGenies);
  */
 router.get('/:genieId/details', authenticate, genieController.getGenieDetails);
 
+/**
+ * @route   GET /api/genies/:genieId/prompt
+ * @desc    Get genie's current prompt
+ * @access  Private
+ */
+router.get('/:genieId/prompt', authenticate, genieController.getGeniePrompt);
+
 export default router;

@@ -312,4 +312,86 @@ export class GenieController {
       });
     }
   });
+
+  // Get genie's current prompt
+  getGeniePrompt = asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const userId = req.user?.id;
+    const { genieId } = req.params;
+
+    if (!userId) {
+      res.status(401).json({ success: false, error: 'Unauthorized' });
+      return;
+    }
+
+    if (!genieId) {
+      res.status(400).json({ success: false, error: 'Genie ID is required' });
+      return;
+    }
+
+    try {
+      // Find the genie - either owned by user or collaborated
+      const genie = await this.prisma.genie.findFirst({
+        where: {
+          id: genieId,
+          OR: [
+            { userId },
+            { 
+              collaborations: {
+                some: { userId }
+              }
+            }
+          ]
+        },
+        include: {
+          prompts: {
+            include: {
+              qualities: true,
+            },
+            orderBy: {
+              createdAt: 'desc',
+            },
+            take: 1,
+          }
+        },
+      });
+
+      if (!genie) {
+        res.status(404).json({ 
+          success: false, 
+          error: 'Genie not found or you do not have access' 
+        });
+        return;
+      }
+
+      const currentPrompt = genie.prompts[0];
+
+      if (!currentPrompt) {
+        res.json({ 
+          success: true, 
+          data: null 
+        });
+        return;
+      }
+
+      const response: ApiResponse = {
+        success: true,
+        data: {
+          promptId: currentPrompt.id,
+          value: currentPrompt.value,
+          tag: (currentPrompt as any).tag || 'Custom',
+          isCustom: !currentPrompt.is_template,
+          qualities: currentPrompt.qualities.map((q: any) => q.value),
+        }
+      };
+
+      logger.info(`Genie prompt retrieved for ${genieId}`);
+      res.json(response);
+    } catch (error) {
+      logger.error('Failed to get genie prompt:', error);
+      res.status(500).json({ 
+        success: false, 
+        error: 'Failed to retrieve genie prompt' 
+      });
+    }
+  });
 }
