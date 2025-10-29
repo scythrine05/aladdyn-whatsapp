@@ -150,11 +150,8 @@ model Genie {
   promptId        String                  // Required: Every genie must have a prompt (not unique - many genies can share one prompt)
   customizationId String                  @unique // Required: Every genie must have a customization (unique - one-to-one)
   
-  scrapedPages  ScrapedPage[]
-  chatMessages  ChatMessage[]
   prompt        Prompt                  @relation(fields: [promptId], references: [id])
   customization ChatbotCustomization    @relation(fields: [customizationId], references: [id])
-  stylings      Styling[]
   discoveredUrls DiscoveredUrl[]
   collaborations GenieCollaboration[]
   documents     Document[]
@@ -163,32 +160,7 @@ model Genie {
   @@map("genies")
 }
 
-model ScrapedPage {
-  id         String   @id @default(cuid())
-  genieId    String
-  url        String
-  content    String   @db.Text
-  linkType   String   // internal, external
-  scrapedAt  DateTime @default(now())
-  
-  genie      Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
-
-  @@map("scraped_pages")
-}
-
-model ChatMessage {
-  id        String   @id @default(cuid())
-  genieId   String
-  role      String   // user, assistant
-  content   String   @db.Text
-  timestamp DateTime @default(now())
-  
-  genie     Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
-
-  @@map("chat_messages")
-}
-
-// New chat history models
+// Chat history models
 model Conversation {
   id            String   @id @default(cuid())
   userId        String
@@ -294,18 +266,6 @@ model Quality {
   prompt      Prompt   @relation(fields: [promptId], references: [id], onDelete: Restrict)
   
   @@map("qualities")
-}
-
-model Styling {
-  id        String   @id @default(cuid())
-  genieId   String
-  value     String   @db.Text
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  
-  genie     Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
-  
-  @@map("stylings")
 }
 
 // URLs discovered during onboarding (stage 1), with selection flag for stage 2
