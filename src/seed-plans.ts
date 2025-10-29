@@ -5,6 +5,9 @@ const prisma = new PrismaClient();
 const logger = createLogger({ service: 'seed-plans' });
 
 const pricingPlans = [
+  // ============================================
+  // MONTHLY PLANS
+  // ============================================
   {
     name: 'freemium',
     displayName: 'Freemium',
@@ -38,7 +41,7 @@ const pricingPlans = [
     hasAnalytics: true,
     hasLeads: true,
     unlimitedChat: true,
-    discountPercentage: 10,
+    discountPercentage: null,
     isActive: true,
   },
   {
@@ -56,7 +59,7 @@ const pricingPlans = [
     hasAnalytics: false,
     hasLeads: false,
     unlimitedChat: true,
-    discountPercentage: 10,
+    discountPercentage: null,
     isActive: true,
   },
   {
@@ -74,7 +77,7 @@ const pricingPlans = [
     hasAnalytics: true,
     hasLeads: true,
     unlimitedChat: true,
-    discountPercentage: 10,
+    discountPercentage: null,
     isActive: true,
   },
   {
@@ -93,6 +96,64 @@ const pricingPlans = [
     hasLeads: true,
     unlimitedChat: true,
     discountPercentage: null,
+    isActive: true,
+  },
+
+  // ============================================
+  // YEARLY PLANS (10% discount)
+  // ============================================
+  {
+    name: 'basic-yearly',
+    displayName: 'Basic (n) - Annual',
+    price: 21589, // 1999 * 12 * 0.9 = 21,589 (save 2,399)
+    currency: 'INR',
+    interval: 'yearly',
+    maxApps: 1,
+    appType: 'basic',
+    maxPages: 35,
+    hasShopify: false,
+    retrainAllowed: true,
+    freeChats: null,
+    hasAnalytics: true,
+    hasLeads: true,
+    unlimitedChat: true,
+    discountPercentage: 10,
+    isActive: true,
+  },
+  {
+    name: 'ecommerce-yearly',
+    displayName: 'Ecommerce (n) - Annual',
+    price: 59389, // 5499 * 12 * 0.9 = 59,389 (save 6,599)
+    currency: 'INR',
+    interval: 'yearly',
+    maxApps: 1,
+    appType: 'basic',
+    maxPages: 35,
+    hasShopify: true,
+    retrainAllowed: true,
+    freeChats: null,
+    hasAnalytics: false,
+    hasLeads: false,
+    unlimitedChat: true,
+    discountPercentage: 10,
+    isActive: true,
+  },
+  {
+    name: 'pro-yearly',
+    displayName: 'Pro (5n) - Annual',
+    price: 86389, // 7999 * 12 * 0.9 = 86,389 (save 9,599)
+    currency: 'INR',
+    interval: 'yearly',
+    maxApps: 5,
+    appType: 'pro',
+    maxPages: 175,
+    hasShopify: false,
+    retrainAllowed: true,
+    freeChats: null,
+    hasAnalytics: true,
+    hasLeads: true,
+    unlimitedChat: true,
+    discountPercentage: 10,
     isActive: true,
   },
 ];
@@ -122,28 +183,64 @@ async function seedPricingPlans() {
 
     logger.info('Pricing plans seeded successfully!');
     
-    // Display all plans
+    // Display all plans grouped by interval
     const allPlans = await prisma.pricingPlan.findMany({
-      orderBy: { price: 'asc' },
+      orderBy: [
+        { interval: 'asc' },
+        { price: 'asc' },
+      ],
     });
 
-    console.log('\n📋 Pricing Plans:');
-    console.log('================\n');
+    const monthlyPlans = allPlans.filter(p => p.interval === 'monthly');
+    const yearlyPlans = allPlans.filter(p => p.interval === 'yearly');
+
+    console.log('\n📋 Pricing Plans Summary:');
+    console.log('==========================\n');
+
+    // Monthly Plans
+    console.log('💰 MONTHLY PLANS:');
+    console.log('─────────────────\n');
     
-    allPlans.forEach((plan: any) => {
-      console.log(`${plan.displayName} (${plan.name})`);
-      console.log(`  Price: ₹${plan.price}/${plan.interval}`);
+    monthlyPlans.forEach((plan: any) => {
+      const priceDisplay = plan.price === -1 ? 'Contact Us' : `₹${plan.price.toLocaleString('en-IN')}`;
+      console.log(`✓ ${plan.displayName} (${plan.name})`);
+      console.log(`  Price: ${priceDisplay}/${plan.interval}`);
       console.log(`  Apps: ${plan.maxApps} ${plan.appType} app(s)`);
       console.log(`  Pages: ${plan.maxPages}`);
-      console.log(`  Shopify: ${plan.hasShopify ? 'Yes' : 'No'}`);
-      console.log(`  Retrain: ${plan.retrainAllowed ? 'Unlimited' : 'Not Allowed'}`);
+      console.log(`  Features: ${plan.hasShopify ? '🛒 Shopify | ' : ''}${plan.hasAnalytics ? '📊 Analytics | ' : ''}${plan.hasLeads ? '🎯 Leads | ' : ''}${plan.retrainAllowed ? '🔄 Retrain' : ''}`);
       if (plan.freeChats) {
         console.log(`  Free Chats: ${plan.freeChats} (without login)`);
       }
-      console.log(`  Analytics: ${plan.hasAnalytics ? 'Yes' : 'No'}`);
-      console.log(`  Leads: ${plan.hasLeads ? 'Yes' : 'No'}`);
+      if (plan.discountPercentage) {
+        console.log(`  Discount: ${plan.discountPercentage}%`);
+      }
       console.log('');
     });
+
+    // Yearly Plans
+    if (yearlyPlans.length > 0) {
+      console.log('\n🎉 YEARLY PLANS (Save 10%!):');
+      console.log('──────────────────────────────────────────\n');
+      
+      yearlyPlans.forEach((plan: any) => {
+        const monthlyEquivalent = Math.round(plan.price / 12);
+        const fullYearPrice = monthlyEquivalent * 12 / 0.9; // Calculate what it would cost monthly
+        const savings = Math.round(fullYearPrice - plan.price);
+        
+        console.log(`✓ ${plan.displayName} (${plan.name})`);
+        console.log(`  Annual Price: ₹${plan.price.toLocaleString('en-IN')}/year`);
+        console.log(`  Monthly Equivalent: ₹${monthlyEquivalent.toLocaleString('en-IN')}/month`);
+        console.log(`  💰 You Save: ₹${savings.toLocaleString('en-IN')} per year!`);
+        console.log(`  Apps: ${plan.maxApps} ${plan.appType} app(s)`);
+        console.log(`  Pages: ${plan.maxPages}`);
+        console.log(`  Features: ${plan.hasShopify ? '🛒 Shopify | ' : ''}${plan.hasAnalytics ? '📊 Analytics | ' : ''}${plan.hasLeads ? '🎯 Leads | ' : ''}${plan.retrainAllowed ? '🔄 Retrain' : ''}`);
+        console.log(`  Discount: ${plan.discountPercentage}% off`);
+        console.log('');
+      });
+    }
+
+    console.log(`\n📊 Total Plans: ${allPlans.length} (${monthlyPlans.length} monthly, ${yearlyPlans.length} yearly)`);
+    console.log('═══════════════════════════════════════════\n');
   } catch (error) {
     logger.error('Error seeding pricing plans', { error });
     throw error;
