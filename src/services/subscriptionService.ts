@@ -134,22 +134,47 @@ export class SubscriptionService {
         },
       });
 
-      // If payment details provided, create payment record
+      // If payment details provided, update or create payment record
       if (razorpayPaymentId && razorpayOrderId) {
-        await this.prisma.payment.create({
-          data: {
-            userId,
-            subscriptionId: subscription.id,
-            amount: plan.price,
-            currency: plan.currency,
-            status: PaymentStatus.SUCCESS,
-            razorpayPaymentId,
-            razorpayOrderId,
-            razorpaySignature: razorpaySignature || null,
-            paidAt: new Date(),
-            description: `Payment for ${plan.displayName}`,
+        // Check if payment already exists
+        const existingPayment = await this.prisma.payment.findFirst({
+          where: {
+            OR: [
+              { razorpayPaymentId },
+              { razorpayOrderId },
+            ],
           },
         });
+
+        if (existingPayment) {
+          // Update existing payment
+          await this.prisma.payment.update({
+            where: { id: existingPayment.id },
+            data: {
+              subscriptionId: subscription.id,
+              status: PaymentStatus.SUCCESS,
+              razorpayPaymentId,
+              razorpaySignature: razorpaySignature || null,
+              paidAt: new Date(),
+            },
+          });
+        } else {
+          // Create new payment
+          await this.prisma.payment.create({
+            data: {
+              userId,
+              subscriptionId: subscription.id,
+              amount: plan.price,
+              currency: plan.currency,
+              status: PaymentStatus.SUCCESS,
+              razorpayPaymentId,
+              razorpayOrderId,
+              razorpaySignature: razorpaySignature || null,
+              paidAt: new Date(),
+              description: `Payment for ${plan.displayName}`,
+            },
+          });
+        }
 
         // Update subscription status to active
         await this.prisma.subscription.update({
@@ -181,10 +206,15 @@ export class SubscriptionService {
         throw new Error('Plan not found');
       }
 
+      // Create short receipt (max 40 chars)
+      const timestamp = Date.now().toString().slice(-8);
+      const userIdShort = userId.slice(0, 8);
+      const receipt = `ord_${userIdShort}_${timestamp}`;
+
       const order = await this.razorpayService.createOrder(
         plan.price,
         plan.currency,
-        `order_${userId}_${Date.now()}`
+        receipt
       );
 
       // Create pending payment record

@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, SubscriptionStatus } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { createLogger } from '@/utils/logger';
@@ -56,6 +56,34 @@ export class AuthController {
         createdAt: true,
       },
     });
+
+    // Automatically assign Freemium plan to new users
+    try {
+      const freemiumPlan = await this.prisma.pricingPlan.findUnique({
+        where: { name: 'freemium' },
+      });
+
+      if (freemiumPlan) {
+        const currentDate = new Date();
+        const nextYear = new Date();
+        nextYear.setFullYear(currentDate.getFullYear() + 10); // Freemium never expires
+
+        await this.prisma.subscription.create({
+          data: {
+            userId: user.id,
+            planId: freemiumPlan.id,
+            status: SubscriptionStatus.ACTIVE,
+            currentPeriodStart: currentDate,
+            currentPeriodEnd: nextYear,
+          },
+        });
+
+        logger.info('Freemium subscription created for new user', { userId: user.id });
+      }
+    } catch (error) {
+      // Don't fail registration if subscription creation fails
+      logger.error('Failed to create freemium subscription', { error, userId: user.id });
+    }
 
     const token = jwt.sign(
       { userId: user.id, email: user.email },
