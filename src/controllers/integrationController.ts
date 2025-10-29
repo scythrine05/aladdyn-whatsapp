@@ -344,6 +344,11 @@ export class IntegrationController {
       defaultDuration,
       bufferTime,
       timezone,
+      accessToken,
+      refreshToken,
+      tokenType,
+      expiryDate,
+      scope,
     } = req.body;
 
     try {
@@ -395,6 +400,11 @@ export class IntegrationController {
           bufferTime: bufferTime !== undefined ? bufferTime : existingIntegration.bufferTime,
           timezone: timezone !== undefined ? timezone : existingIntegration.timezone,
           updatedAt: new Date(),
+          ...(accessToken !== undefined && { accessToken: maybeEncrypt(accessToken)! }),
+          ...(refreshToken !== undefined && { refreshToken: maybeEncrypt(refreshToken) ?? null }),
+          ...(tokenType !== undefined && { tokenType }),
+          ...(expiryDate !== undefined && { expiryDate: new Date(expiryDate) }),
+          ...(scope !== undefined && { scope }),
         },
         select: {
           id: true,

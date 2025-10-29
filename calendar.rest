@@ -364,7 +364,12 @@ Content-Type: application/json
   "autoSync": false,
   "defaultDuration": 45,
   "bufferTime": 10,
-  "timezone": "Europe/London"
+  "timezone": "Europe/London",
+  "accessToken": "ya29.a0AfH6SMBx_NEW_ACCESS_TOKEN...",
+  "refreshToken": "1//0gNEW_REFRESH_TOKEN...", 
+  "tokenType": "Bearer",
+  "expiryDate": "3024-11-30T23:59:59.000Z",
+  "scope": "https://www.googleapis.com/auth/calendar"
 }
 
 ### Expected Response (Success - 200):
