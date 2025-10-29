@@ -24,6 +24,7 @@ import subscriptionRoutes from './routes/subscription.js';
 import genieRoutes from './routes/genie.js';
 import chatlogsRoutes from './routes/chatlogs.js';
 import uploadRoutes from './routes/upload.js';
+import integrationRoutes from './routes/integration.js';
 
 // Middleware
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -31,7 +32,7 @@ import { requestLogger } from './middleware/requestLogger.js';
 import { generalLimiter, apiLimiter } from './middleware/rateLimiter.js';
 
 // Load environment variables
-dotenv.config({ path: '.env' });
+dotenv.config();
 
 // Debug environment loading
 console.log('🔍 Environment check:');
@@ -124,6 +125,7 @@ app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/genies', genieRoutes);
 app.use('/api/chatlogs', chatlogsRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/integrations', integrationRoutes);
 
 
 // Sentry test endpoint

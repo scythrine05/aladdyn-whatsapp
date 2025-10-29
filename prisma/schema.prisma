@@ -155,6 +155,8 @@ model Genie {
   discoveredUrls DiscoveredUrl[]
   collaborations GenieCollaboration[]
   documents     Document[]
+  integrations Integration[]
+  googleCalendarIntegrations GoogleCalendarIntegration[]
 
   @@index([promptId])
   @@map("genies")
@@ -472,4 +474,82 @@ model GenieCollaboration {
   @@index([userId])
   @@index([genieId])
   @@map("genie_collaborations")
+}
+
+// Generic Integration registry (supports multiple providers like Google Calendar, WhatsApp, Instagram)
+enum IntegrationProvider {
+  GOOGLE_CALENDAR
+  WHATSAPP
+  INSTAGRAM
+  SLACK
+  CUSTOM
+}
+
+model Integration {
+  id        String   @id @default(cuid())
+  genieId   String
+  provider  IntegrationProvider
+  name      String?
+  // Provider account identifier (e.g., calendarId/email for Google Calendar, phone/page id for others)
+  providerAccountId String?
+  isActive  Boolean  @default(true)
+  settings  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  genie     Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
+
+  // Relations to provider-specific detail tables
+  googleCalendar GoogleCalendarIntegration?
+
+  @@index([genieId])
+  @@index([provider])
+  @@unique([genieId, provider])
+  @@map("integrations")
+}
+
+// Google Calendar Integration (provider-specific secure details)
+model GoogleCalendarIntegration {
+  id                String   @id @default(cuid())
+  genieId           String
+  // Link to generic Integration record (optional for back-compat)
+  integrationId     String?
+  
+  // Google OAuth credentials
+  accessToken       String   @db.Text // Consider storing encrypted
+  refreshToken      String?  @db.Text // Consider storing encrypted
+  tokenType         String?
+  expiryDate        DateTime?
+  scope             String?  @db.Text
+
+  // OAuth client configuration (optional; can be global via env)
+  clientId          String?
+  clientSecret      String?  @db.Text // Store encrypted in production
+  redirectUri       String?
+  
+  // Calendar details
+  calendarId        String   @default("primary")
+  calendarName      String?
+  
+  // Integration settings
+  isActive          Boolean  @default(true)
+  autoSync          Boolean  @default(true)
+  tokenRevoked      Boolean  @default(false)
+  
+  // Meeting preferences
+  defaultDuration   Int      @default(30) // in minutes
+  bufferTime        Int      @default(0)  // buffer between meetings in minutes
+  timezone          String   @default("UTC")
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  genie             Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
+  integration       Integration? @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  
+  @@unique([genieId])
+  @@unique([integrationId])
+  @@index([genieId])
+  @@index([integrationId])
+  @@map("google_calendar_integrations")
 }

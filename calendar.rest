@@ -1,0 +1,701 @@
+### ============================================
+### GOOGLE CALENDAR INTEGRATION - COMPLETE GUIDE
+### ============================================
+### Base URL: http://localhost:3050
+### Documentation: Complete flow from Google OAuth to API usage
+### ============================================
+
+### Variables
+@baseUrl = http://localhost:3050
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJ1c2VyLTEyMyIsImVtYWlsIjoidXNlckBleGFtcGxlLmNvbSIsImlhdCI6MTYzODM2MDAwMH0.example_token_here
+@genieId = geni-abc123xyz
+@integrationId = clxxxx1234567890
+@googleAccessToken = ya29.a0AfH6SMBxK9...example_google_token
+@googleRefreshToken = 1//0gXXXXXXXXXXXX...example_refresh_token
+
+### ============================================
+### 📚 GOOGLE API CONSOLE SETUP GUIDE
+### ============================================
+
+###
+### STEP 1: Create Google Cloud Project
+### 1. Go to: https://console.cloud.google.com/
+### 2. Click "Create Project"
+### 3. Enter project name: "Aladdyn Calendar Integration"
+### 4. Click "Create"
+###
+
+###
+### STEP 2: Enable Google Calendar API
+### 1. In Google Cloud Console, go to: APIs & Services > Library
+### 2. Search for "Google Calendar API"
+### 3. Click on it and click "Enable"
+### 4. Wait for API to be enabled
+###
+
+###
+### STEP 3: Create OAuth 2.0 Credentials
+### 1. Go to: APIs & Services > Credentials
+### 2. Click "Create Credentials" > "OAuth client ID"
+### 3. If prompted, configure OAuth consent screen:
+###    - User Type: External (for testing) or Internal (for organization)
+###    - App name: "Aladdyn Calendar"
+###    - User support email: your-email@example.com
+###    - Developer contact: your-email@example.com
+###    - Add scopes: https://www.googleapis.com/auth/calendar
+###    - Add test users (if External)
+### 4. Choose Application type: "Web application"
+### 5. Name: "Aladdyn Web Client"
+### 6. Add Authorized JavaScript origins:
+###    - http://localhost:3000
+###    - http://localhost:3060
+###    - https://yourdomain.com
+### 7. Add Authorized redirect URIs:
+###    - http://localhost:3000/auth/google/callback
+###    - http://localhost:3060/auth/google/callback
+###    - https://yourdomain.com/auth/google/callback
+### 8. Click "Create"
+### 9. Copy Client ID and Client Secret
+###
+
+###
+### STEP 4: Required Environment Variables
+### Add to your .env file:
+###
+### GOOGLE_CLIENT_ID=123456789-abc...apps.googleusercontent.com
+### GOOGLE_CLIENT_SECRET=GOCSPX-abc123...
+### GOOGLE_REDIRECT_URI=http://localhost:3000/auth/google/callback
+###
+### # Encryption key for securing tokens at rest (AES-256-GCM)
+### # Provide as base64 (32 bytes) or hex (64 chars)
+### ENCRYPTION_KEY=base64_or_hex_key_here
+
+###
+### STEP 5: OAuth Scopes Required
+### Add these scopes in OAuth consent screen:
+### - https://www.googleapis.com/auth/calendar (Full calendar access)
+### - https://www.googleapis.com/auth/calendar.events (Events only)
+### - https://www.googleapis.com/auth/calendar.readonly (Read-only access)
+###
+
+### ============================================
+### 🔐 OAUTH FLOW IMPLEMENTATION (FRONTEND)
+### ============================================
+
+###
+### STEP 1: Generate Authorization URL (Frontend)
+###
+### JavaScript/TypeScript Example:
+### ```javascript
+### const getGoogleAuthUrl = () => {
+###   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+###   const redirectUri = process.env.NEXT_PUBLIC_GOOGLE_REDIRECT_URI;
+###   const scope = 'https://www.googleapis.com/auth/calendar';
+###   
+###   const params = new URLSearchParams({
+###     client_id: clientId,
+###     redirect_uri: redirectUri,
+###     response_type: 'code',
+###     scope: scope,
+###     access_type: 'offline', // Important: to get refresh token
+###     prompt: 'consent' // Force consent to get refresh token
+###   });
+###   
+###   return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
+### };
+### 
+### // Redirect user to this URL
+### window.location.href = getGoogleAuthUrl();
+### ```
+###
+
+###
+### STEP 2: Handle OAuth Callback (Frontend)
+###
+### User will be redirected back with authorization code:
+### http://localhost:3000/auth/google/callback?code=4/0Adeu5BW...
+###
+### ```javascript
+### // In your callback page
+### const urlParams = new URLSearchParams(window.location.search);
+### const code = urlParams.get('code');
+### 
+### if (code) {
+###   // Exchange code for tokens
+###   await exchangeCodeForTokens(code);
+### }
+### ```
+###
+
+###
+### STEP 3: Exchange Code for Tokens (Backend)
+###
+### Node.js/Backend Example:
+### ```javascript
+### const { google } = require('googleapis');
+### 
+### const oauth2Client = new google.auth.OAuth2(
+###   process.env.GOOGLE_CLIENT_ID,
+###   process.env.GOOGLE_CLIENT_SECRET,
+###   process.env.GOOGLE_REDIRECT_URI
+### );
+### 
+### async function exchangeCodeForTokens(code) {
+###   try {
+###     const { tokens } = await oauth2Client.getToken(code);
+###     
+###     // tokens object contains:
+###     // {
+###     //   access_token: 'ya29.a0AfH6SMBx...',
+###     //   refresh_token: '1//0gXXXXXXXXXXXX...',
+###     //   token_type: 'Bearer',
+###     //   expiry_date: 1638360000000,
+###     //   scope: 'https://www.googleapis.com/auth/calendar'
+###     // }
+###     
+###     return tokens;
+###   } catch (error) {
+###     console.error('Error exchanging code:', error);
+###     throw error;
+###   }
+### }
+### ```
+###
+
+### ============================================
+### 1️⃣ SAVE GOOGLE CALENDAR INTEGRATION
+### ============================================
+### After OAuth, save tokens to database via this API
+
+POST {{baseUrl}}/api/integrations/google-calendar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "genieId": "geni-abc123xyz",
+  "accessToken": "ya29.a0AfH6SMBxK9ZqY5VvXxPj1qQ2...",
+  "refreshToken": "1//0gXXXXXXXXXXXXXXXXXXXXXXXX...",
+  "tokenType": "Bearer",
+  "expiryDate": "2024-12-31T23:59:59.000Z",
+  "scope": "https://www.googleapis.com/auth/calendar",
+  "calendarId": "primary",
+  "calendarName": "My Calendar",
+  "isActive": true,
+  "autoSync": true,
+  "defaultDuration": 30,
+  "bufferTime": 5,
+  "timezone": "America/New_York"
+}
+
+### Expected Response (Success - 200):
+# {
+#   "success": true,
+#   "data": {
+#     "id": "clxxxx1234567890",
+#     "genieId": "geni-abc123xyz",
+#     "calendarId": "primary",
+#     "calendarName": "My Calendar",
+#     "isActive": true,
+#     "autoSync": true,
+#     "defaultDuration": 30,
+#     "bufferTime": 5,
+#     "timezone": "America/New_York",
+#     "createdAt": "2024-10-28T10:30:00.000Z",
+#     "updatedAt": "2024-10-28T10:30:00.000Z"
+#   },
+#   "message": "Google Calendar integration saved successfully"
+# }
+
+### Error Response (400 - Missing genieId):
+# {
+#   "success": false,
+#   "error": "genieId is required"
+# }
+
+### Error Response (400 - Missing accessToken):
+# {
+#   "success": false,
+#   "error": "accessToken is required"
+# }
+
+### Error Response (404 - Genie not found):
+# {
+#   "success": false,
+#   "error": "Genie not found or you do not have access"
+# }
+
+### Error Response (401 - No auth token):
+# {
+#   "success": false,
+#   "error": "Unauthorized"
+# }
+
+###
+
+### ============================================
+### 2️⃣ GET ALL USER'S INTEGRATIONS
+### ============================================
+### Get all Google Calendar integrations for authenticated user
+
+GET {{baseUrl}}/api/integrations/google-calendar
+Authorization: Bearer {{token}}
+
+### Expected Response (Success - 200):
+# {
+#   "success": true,
+#   "data": [
+#     {
+#       "id": "clxxxx1234567890",
+#       "genieId": "geni-abc123xyz",
+#       "calendarId": "primary",
+#       "calendarName": "My Personal Calendar",
+#       "isActive": true,
+#       "autoSync": true,
+#       "defaultDuration": 30,
+#       "bufferTime": 5,
+#       "timezone": "America/New_York",
+#       "createdAt": "2024-10-28T10:30:00.000Z",
+#       "updatedAt": "2024-10-28T10:30:00.000Z",
+#       "expiryDate": "2024-10-29T10:30:00.000Z"
+#     },
+#     {
+#       "id": "clxxxx0987654321",
+#       "genieId": "geni-xyz789abc",
+#       "calendarId": "work@example.com",
+#       "calendarName": "Work Calendar",
+#       "isActive": true,
+#       "autoSync": false,
+#       "defaultDuration": 45,
+#       "bufferTime": 10,
+#       "timezone": "Europe/London",
+#       "createdAt": "2024-10-27T15:20:00.000Z",
+#       "updatedAt": "2024-10-28T09:15:00.000Z",
+#       "expiryDate": "2024-10-28T15:20:00.000Z"
+#     }
+#   ],
+#   "message": "Google Calendar integrations retrieved successfully"
+# }
+
+### Error Response (401 - No auth):
+# {
+#   "success": false,
+#   "error": "Unauthorized"
+# }
+
+###
+
+### ============================================
+### 3️⃣ GET INTEGRATION BY GENIE ID
+### ============================================
+### Get specific integration for a genie.
+### By default, tokens are NOT returned. To retrieve decrypted tokens (server-to-server only), add ?includeSecrets=true
+
+### Default (no secrets)
+GET {{baseUrl}}/api/integrations/google-calendar/genie/{{genieId}}
+Authorization: Bearer {{token}}
+
+### Expected Response (Success - 200):
+# {
+#   "success": true,
+#   "data": {
+#     "id": "clxxxx1234567890",
+#     "genieId": "geni-abc123xyz",
+#     "calendarId": "primary",
+#     "calendarName": "My Calendar",
+#     "isActive": true,
+#     "autoSync": true,
+#     "defaultDuration": 30,
+#     "bufferTime": 5,
+#     "timezone": "America/New_York",
+#     "expiryDate": "2024-10-29T10:30:00.000Z",
+#     "createdAt": "2024-10-28T10:30:00.000Z",
+#     "updatedAt": "2024-10-28T10:30:00.000Z"
+#   }
+# }
+
+### With secrets (decrypted tokens) — use only in trusted server-to-server contexts
+GET {{baseUrl}}/api/integrations/google-calendar/genie/{{genieId}}?includeSecrets=true
+Authorization: Bearer {{token}}
+
+### Expected Response (Success - 200):
+# {
+#   "success": true,
+#   "data": {
+#     "id": "clxxxx1234567890",
+#     "genieId": "geni-abc123xyz",
+#     "calendarId": "primary",
+#     "calendarName": "My Calendar",
+#     "isActive": true,
+#     "autoSync": true,
+#     "defaultDuration": 30,
+#     "bufferTime": 5,
+#     "timezone": "America/New_York",
+#     "accessToken": "ya29.a0AfH6SMBxK9ZqY5VvXxPj1qQ2...",
+#     "refreshToken": "1//0gXXXXXXXXXXXXXXXXXXXXXXXX...",
+#     "tokenType": "Bearer",
+#     "scope": "https://www.googleapis.com/auth/calendar",
+#     "expiryDate": "2024-10-29T10:30:00.000Z",
+#     "createdAt": "2024-10-28T10:30:00.000Z",
+#     "updatedAt": "2024-10-28T10:30:00.000Z"
+#   }
+# }
+
+### Error Response (404 - Not found):
+# {
+#   "success": false,
+#   "error": "Google Calendar integration not found"
+# }
+
+###
+
+### ============================================
+### 4️⃣ UPDATE INTEGRATION SETTINGS
+### ============================================
+### Update settings without changing credentials
+
+PUT {{baseUrl}}/api/integrations/google-calendar/{{integrationId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "calendarId": "work@example.com",
+  "calendarName": "Work Calendar",
+  "isActive": true,
+  "autoSync": false,
+  "defaultDuration": 45,
+  "bufferTime": 10,
+  "timezone": "Europe/London"
+}
+
+### Expected Response (Success - 200):
+# {
+#   "success": true,
+#   "data": {
+#     "id": "clxxxx1234567890",
+#     "genieId": "geni-abc123xyz",
+#     "calendarId": "work@example.com",
+#     "calendarName": "Work Calendar",
+#     "isActive": true,
+#     "autoSync": false,
+#     "defaultDuration": 45,
+#     "bufferTime": 10,
+#     "timezone": "Europe/London",
+#     "createdAt": "2024-10-28T10:30:00.000Z",
+#     "updatedAt": "2024-10-28T11:45:00.000Z"
+#   },
+#   "message": "Integration settings updated successfully"
+# }
+
+### Error Response (404 - Integration not found):
+# {
+#   "success": false,
+#   "error": "Google Calendar integration not found"
+# }
+
+###
+
+### ============================================
+### 5️⃣ REFRESH ACCESS TOKEN
+### ============================================
+### Update access token when it expires
+
+POST {{baseUrl}}/api/integrations/google-calendar/{{integrationId}}/refresh
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "accessToken": "ya29.a0AfH6SMBx_NEW_ACCESS_TOKEN...",
+  "expiryDate": "2024-10-29T12:00:00.000Z"
+}
+
+### Expected Response (Success - 200):
+# {
+#   "success": true,
+#   "data": {
+#     "id": "clxxxx1234567890",
+#     "genieId": "geni-abc123xyz",
+#     "expiryDate": "2024-10-29T12:00:00.000Z"
+#   },
+#   "message": "Access token refreshed successfully"
+# }
+
+### Error Response (400 - Missing token):
+# {
+#   "success": false,
+#   "error": "accessToken is required"
+# }
+
+###
+
+### ============================================
+### 6️⃣ DELETE INTEGRATION
+### ============================================
+### Remove Google Calendar integration
+
+DELETE {{baseUrl}}/api/integrations/google-calendar/{{integrationId}}
+Authorization: Bearer {{token}}
+
+### Expected Response (Success - 200):
+# {
+#   "success": true,
+#   "message": "Google Calendar integration deleted successfully"
+# }
+
+### Error Response (404 - Not found):
+# {
+#   "success": false,
+#   "error": "Google Calendar integration not found"
+# }
+
+###
+
+### ============================================
+### 🔄 TOKEN REFRESH FLOW (Backend)
+### ============================================
+
+###
+### When access token expires, use refresh token to get new one:
+###
+### ```javascript
+### const { google } = require('googleapis');
+### 
+### async function refreshAccessToken(refreshToken) {
+###   const oauth2Client = new google.auth.OAuth2(
+###     process.env.GOOGLE_CLIENT_ID,
+###     process.env.GOOGLE_CLIENT_SECRET,
+###     process.env.GOOGLE_REDIRECT_URI
+###   );
+###   
+###   oauth2Client.setCredentials({
+###     refresh_token: refreshToken
+###   });
+###   
+###   try {
+###     const { credentials } = await oauth2Client.refreshAccessToken();
+###     
+###     // Update database via API
+###     await fetch(`/api/integrations/google-calendar/${integrationId}/refresh`, {
+###       method: 'POST',
+###       headers: {
+###         'Authorization': `Bearer ${jwtToken}`,
+###         'Content-Type': 'application/json'
+###       },
+###       body: JSON.stringify({
+###         accessToken: credentials.access_token,
+###         expiryDate: new Date(credentials.expiry_date).toISOString()
+###       })
+###     });
+###     
+###     return credentials.access_token;
+###   } catch (error) {
+###     console.error('Token refresh failed:', error);
+###     // User needs to re-authorize
+###     throw error;
+###   }
+### }
+### ```
+###
+
+### ============================================
+### 📅 USING GOOGLE CALENDAR API
+### ============================================
+
+###
+### After saving integration, use access token to interact with Google Calendar
+###
+
+###
+### EXAMPLE 1: List User's Calendars
+###
+### ```javascript
+### const { google } = require('googleapis');
+### 
+### async function listCalendars(accessToken) {
+###   const oauth2Client = new google.auth.OAuth2();
+###   oauth2Client.setCredentials({ access_token: accessToken });
+###   
+###   const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+###   
+###   const response = await calendar.calendarList.list();
+###   return response.data.items;
+### }
+### ```
+###
+
+###
+### EXAMPLE 2: Create Calendar Event
+###
+### ```javascript
+### async function createEvent(accessToken, eventDetails) {
+###   const oauth2Client = new google.auth.OAuth2();
+###   oauth2Client.setCredentials({ access_token: accessToken });
+###   
+###   const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+###   
+###   const event = {
+###     summary: 'Meeting with Client',
+###     description: 'Discuss project requirements',
+###     start: {
+###       dateTime: '2024-10-30T10:00:00-07:00',
+###       timeZone: 'America/Los_Angeles',
+###     },
+###     end: {
+###       dateTime: '2024-10-30T10:30:00-07:00',
+###       timeZone: 'America/Los_Angeles',
+###     },
+###     attendees: [
+###       { email: 'client@example.com' },
+###     ],
+###     reminders: {
+###       useDefault: false,
+###       overrides: [
+###         { method: 'email', minutes: 24 * 60 },
+###         { method: 'popup', minutes: 30 },
+###       ],
+###     },
+###   };
+###   
+###   const response = await calendar.events.insert({
+###     calendarId: 'primary',
+###     resource: event,
+###     sendUpdates: 'all' // Send email to attendees
+###   });
+###   
+###   return response.data;
+### }
+### ```
+###
+
+###
+### EXAMPLE 3: Check Calendar Availability
+###
+### ```javascript
+### async function checkAvailability(accessToken, timeMin, timeMax) {
+###   const oauth2Client = new google.auth.OAuth2();
+###   oauth2Client.setCredentials({ access_token: accessToken });
+###   
+###   const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
+###   
+###   const response = await calendar.freebusy.query({
+###     resource: {
+###       timeMin: timeMin,
+###       timeMax: timeMax,
+###       items: [{ id: 'primary' }]
+###     }
+###   });
+###   
+###   return response.data.calendars.primary.busy;
+### }
+### ```
+###
+
+### ============================================
+### 🎯 COMPLETE INTEGRATION FLOW
+### ============================================
+
+###
+### FRONTEND FLOW:
+###
+### 1. User clicks "Connect Google Calendar" button
+### 2. Frontend generates OAuth URL and redirects user
+### 3. User authorizes in Google
+### 4. Google redirects back with authorization code
+### 5. Frontend sends code to backend
+### 6. Backend exchanges code for tokens using googleapis
+### 7. Backend calls POST /api/integrations/google-calendar
+### 8. Integration saved in database
+### 9. Frontend shows success message
+###
+
+###
+### USAGE FLOW:
+###
+### 1. Chatbot extracts meeting request from conversation
+### 2. Backend calls GET /api/integrations/google-calendar/genie/:genieId?includeSecrets=true (server-to-server)
+### 3. Get accessToken from response (tokens are decrypted on the server)
+### 4. Check if token is expired (compare expiryDate with current time)
+### 5. If expired, use refreshToken to get new accessToken
+### 6. Use accessToken to create Google Calendar event
+### 7. Save meeting details in conversation.meetingDetails (JSON)
+### 8. Respond to user with meeting confirmation
+###
+
+### ============================================
+### 📦 REQUIRED NPM PACKAGES
+### ============================================
+
+###
+### Install these packages:
+### ```bash
+### npm install googleapis
+### npm install google-auth-library
+### ```
+###
+
+### ============================================
+### 🔒 SECURITY BEST PRACTICES
+### ============================================
+
+###
+### 1. Never expose Client Secret in frontend
+### 2. Store tokens encrypted in database (AES-256-GCM). Set ENCRYPTION_KEY in env.
+###    - Tokens are returned only when `?includeSecrets=true` is provided to the Genie endpoint.
+###    - Do not use includeSecrets on the frontend.
+### 3. Validate JWT token on every request
+### 4. Set appropriate CORS policies
+### 5. Use HTTPS in production
+### 6. Implement rate limiting
+### 7. Log OAuth failures for monitoring
+### 8. Set token expiry checks
+### 9. Revoke tokens when user disconnects integration
+### 10. Use refresh tokens to avoid re-authorization
+###
+
+### ============================================
+### 📚 USEFUL LINKS
+### ============================================
+
+###
+### Google Cloud Console:
+### https://console.cloud.google.com/
+###
+### Google Calendar API Documentation:
+### https://developers.google.com/calendar/api/guides/overview
+###
+### OAuth 2.0 Playground (for testing):
+### https://developers.google.com/oauthplayground/
+###
+### Google Calendar API Scopes:
+### https://developers.google.com/calendar/api/auth
+###
+### Google Auth Library (Node.js):
+### https://github.com/googleapis/google-auth-library-nodejs
+###
+### Google APIs Node.js Client:
+### https://github.com/googleapis/google-api-nodejs-client
+###
+
+### ============================================
+### ⚠️ COMMON ERRORS AND SOLUTIONS
+### ============================================
+
+###
+### Error: "redirect_uri_mismatch"
+### Solution: Add exact redirect URI in Google Cloud Console
+###
+### Error: "invalid_grant"
+### Solution: Refresh token expired, user needs to re-authorize
+###
+### Error: "access_denied"
+### Solution: User denied permissions, ask to authorize again
+###
+### Error: "insufficient_scope"
+### Solution: Request correct scopes in OAuth URL
+###
+### Error: Token expired
+### Solution: Use refresh token to get new access token
+###
+
+### ============================================
+### END OF DOCUMENTATION
+### ============================================

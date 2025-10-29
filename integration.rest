@@ -1,0 +1,283 @@
+### ============================================
+### GOOGLE CALENDAR INTEGRATION API
+### ============================================
+### Manage Google Calendar integrations for genies
+### Requires authentication
+### ============================================
+
+### Variables
+@baseUrl = http://localhost:3050
+@token = YOUR_JWT_TOKEN_HERE
+@genieId = geni-abc123xyz
+@integrationId = integration-123
+
+### ============================================
+### 1. GET ALL INTEGRATIONS
+### ============================================
+### Get all Google Calendar integrations for authenticated user
+
+GET {{baseUrl}}/api/integrations/google-calendar
+Authorization: Bearer {{token}}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "data": [
+#     {
+#       "id": "clxxxx1234567890",
+#       "genieId": "geni-abc123xyz",
+#       "calendarId": "primary",
+#       "calendarName": "My Calendar",
+#       "isActive": true,
+#       "autoSync": true,
+#       "defaultDuration": 30,
+#       "bufferTime": 5,
+#       "timezone": "America/New_York",
+#       "createdAt": "2024-01-01T00:00:00.000Z",
+#       "updatedAt": "2024-01-01T00:00:00.000Z",
+#       "expiryDate": "2024-01-02T00:00:00.000Z"
+#     }
+#   ],
+#   "message": "Google Calendar integrations retrieved successfully"
+# }
+
+### ============================================
+### 2. GET INTEGRATION BY GENIE ID
+### ============================================
+### Get Google Calendar integration for specific genie
+
+GET {{baseUrl}}/api/integrations/google-calendar/genie/{{genieId}}
+Authorization: Bearer {{token}}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "data": {
+#     "id": "clxxxx1234567890",
+#     "genieId": "geni-abc123xyz",
+#     "calendarId": "primary",
+#     "calendarName": "My Calendar",
+#     "isActive": true,
+#     "autoSync": true,
+#     "defaultDuration": 30,
+#     "bufferTime": 5,
+#     "timezone": "America/New_York",
+#     "accessToken": "ya29.xxx...",
+#     "refreshToken": "1//xxx...",
+#     "tokenType": "Bearer",
+#     "scope": "https://www.googleapis.com/auth/calendar",
+#     "expiryDate": "2024-01-02T00:00:00.000Z",
+#     "createdAt": "2024-01-01T00:00:00.000Z",
+#     "updatedAt": "2024-01-01T00:00:00.000Z"
+#   }
+# }
+
+### ============================================
+### 3. CREATE OR UPDATE INTEGRATION
+### ============================================
+### Create new or update existing Google Calendar integration
+
+POST {{baseUrl}}/api/integrations/google-calendar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "genieId": "geni-abc123xyz",
+  "accessToken": "ya29.a0AfH6SMBx...",
+  "refreshToken": "1//0gXXXXXXXXXXXXXX",
+  "tokenType": "Bearer",
+  "expiryDate": "2024-12-31T23:59:59.000Z",
+  "scope": "https://www.googleapis.com/auth/calendar",
+  "calendarId": "primary",
+  "calendarName": "My Calendar",
+  "isActive": true,
+  "autoSync": true,
+  "defaultDuration": 30,
+  "bufferTime": 5,
+  "timezone": "America/New_York"
+}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "data": {
+#     "id": "clxxxx1234567890",
+#     "genieId": "geni-abc123xyz",
+#     "calendarId": "primary",
+#     "calendarName": "My Calendar",
+#     "isActive": true,
+#     "autoSync": true,
+#     "defaultDuration": 30,
+#     "bufferTime": 5,
+#     "timezone": "America/New_York",
+#     "createdAt": "2024-01-01T00:00:00.000Z",
+#     "updatedAt": "2024-01-01T00:00:00.000Z"
+#   },
+#   "message": "Google Calendar integration saved successfully"
+# }
+
+### ============================================
+### 4. UPDATE INTEGRATION SETTINGS
+### ============================================
+### Update integration settings (not credentials)
+
+PUT {{baseUrl}}/api/integrations/google-calendar/{{integrationId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "calendarId": "primary",
+  "calendarName": "Work Calendar",
+  "isActive": true,
+  "autoSync": false,
+  "defaultDuration": 45,
+  "bufferTime": 10,
+  "timezone": "Europe/London"
+}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "data": {
+#     "id": "clxxxx1234567890",
+#     "genieId": "geni-abc123xyz",
+#     "calendarId": "primary",
+#     "calendarName": "Work Calendar",
+#     "isActive": true,
+#     "autoSync": false,
+#     "defaultDuration": 45,
+#     "bufferTime": 10,
+#     "timezone": "Europe/London",
+#     "createdAt": "2024-01-01T00:00:00.000Z",
+#     "updatedAt": "2024-01-01T00:00:00.000Z"
+#   },
+#   "message": "Integration settings updated successfully"
+# }
+
+### ============================================
+### 5. REFRESH ACCESS TOKEN
+### ============================================
+### Update access token when refreshed
+
+POST {{baseUrl}}/api/integrations/google-calendar/{{integrationId}}/refresh
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "accessToken": "ya29.a0AfH6SMBx_NEW_TOKEN...",
+  "expiryDate": "2024-12-31T23:59:59.000Z"
+}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "data": {
+#     "id": "clxxxx1234567890",
+#     "genieId": "geni-abc123xyz",
+#     "expiryDate": "2024-12-31T23:59:59.000Z"
+#   },
+#   "message": "Access token refreshed successfully"
+# }
+
+### ============================================
+### 6. DELETE INTEGRATION
+### ============================================
+### Delete Google Calendar integration
+
+DELETE {{baseUrl}}/api/integrations/google-calendar/{{integrationId}}
+Authorization: Bearer {{token}}
+
+### Expected Response:
+# {
+#   "success": true,
+#   "message": "Google Calendar integration deleted successfully"
+# }
+
+### ============================================
+### ERROR RESPONSES
+### ============================================
+
+### 401 Unauthorized (No token)
+# {
+#   "success": false,
+#   "error": "Unauthorized"
+# }
+
+### 400 Bad Request (Missing genieId)
+# {
+#   "success": false,
+#   "error": "genieId is required"
+# }
+
+### 400 Bad Request (Missing accessToken)
+# {
+#   "success": false,
+#   "error": "accessToken is required"
+# }
+
+### 404 Not Found (Genie not found)
+# {
+#   "success": false,
+#   "error": "Genie not found or you do not have access"
+# }
+
+### 404 Not Found (Integration not found)
+# {
+#   "success": false,
+#   "error": "Google Calendar integration not found"
+# }
+
+### 500 Internal Server Error
+# {
+#   "success": false,
+#   "error": "Failed to save Google Calendar integration"
+# }
+
+### ============================================
+### USAGE NOTES
+### ============================================
+
+# 1. Get JWT token from /api/auth/login first
+# 2. Replace {{token}} with actual JWT token
+# 3. Replace {{genieId}} with actual genie ID
+# 4. Replace {{integrationId}} with actual integration ID
+# 5. Get Google OAuth tokens from Google OAuth flow
+# 6. Store credentials securely
+
+### ============================================
+### GOOGLE OAUTH SETUP
+### ============================================
+
+# To get Google Calendar access:
+# 1. Go to Google Cloud Console
+# 2. Create OAuth 2.0 Client ID
+# 3. Add authorized redirect URIs
+# 4. Use googleapis library to get tokens
+# 5. Pass tokens to this API
+
+### Example OAuth Flow:
+# const { google } = require('googleapis');
+# 
+# const oauth2Client = new google.auth.OAuth2(
+#   CLIENT_ID,
+#   CLIENT_SECRET,
+#   REDIRECT_URI
+# );
+# 
+# // Generate auth URL
+# const authUrl = oauth2Client.generateAuthUrl({
+#   access_type: 'offline',
+#   scope: ['https://www.googleapis.com/auth/calendar']
+# });
+# 
+# // After user authorizes, exchange code for tokens
+# const { tokens } = await oauth2Client.getToken(code);
+# 
+# // Send tokens to this API
+# POST /api/integrations/google-calendar
+# Body: {
+#   genieId: "...",
+#   accessToken: tokens.access_token,
+#   refreshToken: tokens.refresh_token,
+#   expiryDate: new Date(tokens.expiry_date)
+# }

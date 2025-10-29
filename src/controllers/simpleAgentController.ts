@@ -66,7 +66,7 @@ export class SimpleAgentController {
    */
   public chat = async (req: Request, res: Response): Promise<void> => {
     try {
-      const { geniId, query, limit = 3, conversationId, userId: providedUserId } = req.body;
+      const { geniId, query, limit = 3, conversationId, id: providedUserId } = req.body;
 
       // Validate required fields
       if (!geniId || !query) {
@@ -94,7 +94,7 @@ export class SimpleAgentController {
 
       const websiteId = process.env.WEBSITE_ID || 'default';
       const sessionId = generateSessionId(websiteId, visitorId);
-      const userId = generateVisitId(sessionId);
+      const userId = providedUserId ? providedUserId : generateVisitId(sessionId);
 
       logger.info('Chat request initiated', { 
         userId,
