@@ -343,14 +343,10 @@ export class GenieController {
           ]
         },
         include: {
-          prompts: {
+          prompt: {
             include: {
               qualities: true,
             },
-            orderBy: {
-              createdAt: 'desc',
-            },
-            take: 1,
           }
         },
       });
@@ -363,7 +359,7 @@ export class GenieController {
         return;
       }
 
-      const currentPrompt = genie.prompts[0];
+      const currentPrompt = genie.prompt;
 
       if (!currentPrompt) {
         res.json({ 
@@ -434,10 +430,13 @@ export class GenieController {
         return;
       }
 
-      // Get styling from ChatbotCustomization table
-      const customization = await this.prisma.chatbotCustomization.findUnique({
-        where: { geniId: genieId },
+      // Get styling from ChatbotCustomization table via Genie relation
+      const genieWithCustomization = await this.prisma.genie.findUnique({
+        where: { id: genieId },
+        include: { customization: true },
       });
+
+      const customization = genieWithCustomization?.customization;
 
       let stylingData: any = null;
 

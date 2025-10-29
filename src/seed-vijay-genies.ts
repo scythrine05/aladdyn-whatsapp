@@ -79,10 +79,29 @@ async function seedVijayGenies() {
       },
     ];
 
-    // Create Vijay's genies
+    // Create Vijay's genies with required prompt and customization
     for (const genieData of vijayGeniesData) {
+      // Create default prompt
+      const prompt = await prisma.prompt.create({
+        data: {
+          value: 'You are a helpful AI assistant. Please assist users with their questions.',
+          is_template: false,
+          website_type: genieData.website_type,
+        }
+      });
+
+      // Create default customization
+      const customization = await prisma.chatbotCustomization.create({
+        data: {} // Uses schema defaults
+      });
+
+      // Create genie
       const genie = await prisma.genie.create({
-        data: genieData,
+        data: {
+          ...genieData,
+          promptId: prompt.id,
+          customizationId: customization.id,
+        },
       });
       logger.info(`Created Vijay's genie: ${genie.name}`, { genieId: genie.id });
     }
@@ -127,6 +146,21 @@ async function seedVijayGenies() {
 
       // Create genies for this user
       for (const genieData of userData.genies) {
+        // Create default prompt
+        const prompt = await prisma.prompt.create({
+          data: {
+            value: 'You are a helpful AI assistant. Please assist users with their questions.',
+            is_template: false,
+            website_type: 'enterprise',
+          }
+        });
+
+        // Create default customization
+        const customization = await prisma.chatbotCustomization.create({
+          data: {} // Uses schema defaults
+        });
+
+        // Create genie
         const genie = await prisma.genie.create({
           data: {
             websiteId: `genie-${user.id}-${Date.now()}-${Math.random()}`,
@@ -137,6 +171,8 @@ async function seedVijayGenies() {
             website_type: 'enterprise',
             status: 'active',
             userId: user.id,
+            promptId: prompt.id,
+            customizationId: customization.id,
           },
         });
         logger.info(`Created genie: ${genie.name} for ${user.name}`, { genieId: genie.id });

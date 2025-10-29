@@ -9,19 +9,22 @@ const logger = createLogger({ service: 'chatbot-customization' });
  */
 export async function getCustomization(geniId: string) {
   try {
-    let customization = await prisma.chatbotCustomization.findUnique({
-      where: { geniId },
+    // Get genie with its customization
+    const genie = await prisma.genie.findUnique({
+      where: { id: geniId },
+      include: { customization: true },
     });
 
-    // Create default customization if doesn't exist
-    if (!customization) {
-      customization = await prisma.chatbotCustomization.create({
-        data: { geniId },
-      });
-      logger.info('Created default customization', { geniId });
+    if (!genie) {
+      throw new Error('Genie not found');
     }
 
-    return customization;
+    // Customization should always exist (created with genie)
+    if (!genie.customization) {
+      throw new Error('Customization not found for genie');
+    }
+
+    return genie.customization;
   } catch (error) {
     logger.error('Error getting customization', { error, geniId });
     throw error;
@@ -33,13 +36,20 @@ export async function getCustomization(geniId: string) {
  */
 export async function updateCustomization(geniId: string, data: any) {
   try {
-    const customization = await prisma.chatbotCustomization.upsert({
-      where: { geniId },
-      update: data,
-      create: {
-        geniId,
-        ...data,
-      },
+    // Get genie's customization ID
+    const genie = await prisma.genie.findUnique({
+      where: { id: geniId },
+      select: { customizationId: true },
+    });
+
+    if (!genie) {
+      throw new Error('Genie not found');
+    }
+
+    // Update the customization
+    const customization = await prisma.chatbotCustomization.update({
+      where: { id: genie.customizationId },
+      data,
     });
 
     logger.info('Customization updated', { geniId });
@@ -51,12 +61,23 @@ export async function updateCustomization(geniId: string, data: any) {
 }
 
 /**
- * Delete chatbot customization
+ * Delete chatbot customization (Note: This should not be called as customizations are required)
  */
 export async function deleteCustomization(geniId: string) {
   try {
+    // Get genie's customization ID
+    const genie = await prisma.genie.findUnique({
+      where: { id: geniId },
+      select: { customizationId: true },
+    });
+
+    if (!genie) {
+      throw new Error('Genie not found');
+    }
+
+    // Note: Deleting customization is not recommended as genies require customizations
     await prisma.chatbotCustomization.delete({
-      where: { geniId },
+      where: { id: genie.customizationId },
     });
 
     logger.info('Customization deleted', { geniId });

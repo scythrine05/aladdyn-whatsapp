@@ -39,6 +39,7 @@ model User {
   subscriptions Subscription[]
   payments Payment[]
   genies Genie[]
+  deletedGenies Genie[] @relation("DeletedGenies")
   collaborations GenieCollaboration[]
   // roleData  Role?    @relation(fields: [role], references: [name]) // Temporarily disabled
 
@@ -126,26 +127,39 @@ model Permission {
 }
 
 model Genie {
-  id            String          @id @default(uuid())
+  id            String                  @id @default(uuid())
   websiteId     String          
   websiteUrl    String
   name          String?
-  type          String          @default("onboarding") // onboarding, normal
-  stage         Int             @default(1) // 1,2,3,4,5
-  website_type  String          @default("enterprise") // enterprise, E-commerce
-  status        String          @default("inactive") // active, inactive, processing
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  type          String                  @default("onboarding") // onboarding, normal
+  stage         Int                     @default(1) // 1,2,3,4,5
+  website_type  String                  @default("enterprise") // enterprise, E-commerce
+  status        String                  @default("inactive") // active, inactive, processing
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  
+  // Soft delete fields
+  isDeleted     Boolean                 @default(false)
+  deletedAt     DateTime?
+  deletedBy     String?
+  
   userId        String?
-  user          User?           @relation(fields: [userId], references: [id])
+  user          User?                   @relation(fields: [userId], references: [id])
+  deletedByUser User?                   @relation("DeletedGenies", fields: [deletedBy], references: [id])
+  
+  promptId        String                  // Required: Every genie must have a prompt (not unique - many genies can share one prompt)
+  customizationId String                  @unique // Required: Every genie must have a customization (unique - one-to-one)
+  
   scrapedPages  ScrapedPage[]
   chatMessages  ChatMessage[]
-  prompts       Prompt[]
+  prompt        Prompt                  @relation(fields: [promptId], references: [id])
+  customization ChatbotCustomization    @relation(fields: [customizationId], references: [id])
   stylings      Styling[]
   discoveredUrls DiscoveredUrl[]
   collaborations GenieCollaboration[]
   documents     Document[]
 
+  @@index([promptId])
   @@map("genies")
 }
 
@@ -239,14 +253,13 @@ model Message {
 // New models for the specified structure
 model Prompt {
   id           String    @id @default(cuid())
-  genieId      String?
   value        String    @db.Text
   is_template  Boolean   @default(false)
   website_type String    @default("enterprise")
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   
-  genie        Genie?    @relation(fields: [genieId], references: [id], onDelete: Cascade)
+  genies       Genie[]   // One prompt can be used by many genies
   qualities    Quality[]
   
   @@map("prompts")
@@ -278,7 +291,7 @@ model Quality {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   
-  prompt      Prompt   @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  prompt      Prompt   @relation(fields: [promptId], references: [id], onDelete: Restrict)
   
   @@map("qualities")
 }
@@ -313,7 +326,6 @@ model DiscoveredUrl {
 // Chatbot customization settings
 model ChatbotCustomization {
   id            String   @id @default(cuid())
-  geniId        String   @unique
   
   // Header customization
   headerBg      String   @default("bg-blue-900")
@@ -361,6 +373,8 @@ model ChatbotCustomization {
   // Timestamps
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+  
+  genie         Genie?
   
   @@map("chatbot_customizations")
 }

@@ -15,7 +15,7 @@ export class PromptController {
       const prompts = await prisma.prompt.findMany({
         include: {
           qualities: true,
-          genie: {
+          genies: {
             select: {
               id: true,
               name: true,
@@ -47,7 +47,7 @@ export class PromptController {
    */
   public create = async (req: Request, res: Response): Promise<void> => {
     try {
-      const { genieId, value, is_template, website_type, qualities } = req.body;
+      const { value, is_template, website_type, qualities } = req.body;
 
       if (!value) {
         res.status(400).json({
@@ -62,10 +62,6 @@ export class PromptController {
         is_template: is_template || false,
         website_type: website_type || 'enterprise'
       };
-
-      if (genieId) {
-        promptData.genieId = genieId;
-      }
 
       if (qualities) {
         promptData.qualities = {

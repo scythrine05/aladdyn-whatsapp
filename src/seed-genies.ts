@@ -73,10 +73,29 @@ async function seedGenies() {
       },
     ];
 
-    // Create genies
+    // Create genies with required prompt and customization
     for (const genieData of geniesData) {
+      // Create default prompt
+      const prompt = await prisma.prompt.create({
+        data: {
+          value: 'You are a helpful AI assistant. Please assist users with their questions.',
+          is_template: false,
+          website_type: genieData.website_type,
+        }
+      });
+
+      // Create default customization
+      const customization = await prisma.chatbotCustomization.create({
+        data: {} // Uses schema defaults
+      });
+
+      // Create genie with prompt and customization
       const genie = await prisma.genie.create({
-        data: genieData,
+        data: {
+          ...genieData,
+          promptId: prompt.id,
+          customizationId: customization.id,
+        },
       });
       logger.info(`Created genie: ${genie.name}`, { genieId: genie.id });
     }
