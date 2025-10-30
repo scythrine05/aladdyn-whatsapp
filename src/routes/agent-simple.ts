@@ -101,6 +101,141 @@ router.post('/chat', agentController.chat);
 
 /**
  * @swagger
+ * /api/agent/mail:
+ *   post:
+ *     summary: Send/receive mail via Genie (non-streaming)
+ *     tags: [Agent]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - from
+ *               - to
+ *               - subject
+ *               - body
+ *             properties:
+ *               from:
+ *                 type: string
+ *                 example: "nishaanthms1@gmail.com"
+ *               to:
+ *                 type: string
+ *                 example: "royalenfield@aladdyn.io"
+ *               thread_id:
+ *                 type: string
+ *                 example: "XXXXXXXXXXXXX"
+ *               subject:
+ *                 type: string
+ *               body:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: JSON reply with subject and body
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 to:
+ *                   type: string
+ *                 thread_id:
+ *                   type: string
+ *                 subject:
+ *                   type: string
+ *                 body:
+ *                   type: string
+ *       400:
+ *         description: Missing required fields
+ *       500:
+ *         description: Failed to generate mail reply
+ */
+router.post('/mail', agentController.mail);
+
+/**
+ * @swagger
+ * /api/agent/mail/genie/{genieId}:
+ *   get:
+ *     summary: Get all mail conversations for a genie
+ *     tags: [Agent]
+ *     parameters:
+ *       - in: path
+ *         name: genieId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Genie ID
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         description: Items per page
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved mail conversations
+ *       400:
+ *         description: Missing genieId
+ *       500:
+ *         description: Failed to fetch mail conversations
+ */
+router.get('/mail/genie/:genieId', agentController.getMailConversationsByGenie);
+
+/**
+ * @swagger
+ * /api/agent/mail/conversation/{threadId}:
+ *   get:
+ *     summary: Get mail conversation details with all messages
+ *     tags: [Agent]
+ *     parameters:
+ *       - in: path
+ *         name: threadId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Mail thread ID
+ *     responses:
+ *       200:
+ *         description: Successfully retrieved mail conversation
+ *       404:
+ *         description: Mail conversation not found
+ *       500:
+ *         description: Failed to fetch mail conversation
+ */
+router.get('/mail/conversation/:threadId', agentController.getMailConversation);
+
+/**
+ * @swagger
+ * /api/agent/mail/conversation/{threadId}:
+ *   delete:
+ *     summary: Delete mail conversation and all its messages
+ *     tags: [Agent]
+ *     parameters:
+ *       - in: path
+ *         name: threadId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Mail thread ID
+ *     responses:
+ *       200:
+ *         description: Successfully deleted mail conversation
+ *       404:
+ *         description: Mail conversation not found
+ *       500:
+ *         description: Failed to delete mail conversation
+ */
+router.delete('/mail/conversation/:threadId', agentController.deleteMailConversation);
+
+/**
+ * @swagger
  * /api/agent/documents/{userId}:
  *   delete:
  *     summary: Delete all documents for a user

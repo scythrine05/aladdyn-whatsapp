@@ -6,6 +6,7 @@
 import { Request, Response } from 'express';
 import OpenAI from 'openai';
 import { PrismaClient } from '@prisma/client';
+import crypto from 'crypto';
 import { createLogger } from '../utils/logger.js';
 import { vectorServiceClient } from '../services/vectorServiceClient.js';
 import { getClientInfo } from '../lib/ip.js';
@@ -563,6 +564,299 @@ Context:\n${context}`,
         error: 'Failed to delete documents',
         message: error instanceof Error ? error.message : 'Unknown error',
       });
+    }
+  };
+
+  /**
+   * Mail endpoint: non-streaming mail reply via Genie
+   * POST /api/agent/mail
+   */
+  public mail = async (req: Request, res: Response): Promise<Response> => {
+    try {
+      const { from, to, thread_id, subject, body, genieId } = req.body;
+
+      if (!from || !to || !subject || !body || !genieId) {
+        return res.status(400).json({ success: false, error: 'from, to, subject, body and genieId are required' });
+      }
+
+      // Find genie by provided genieId
+      const genie = await prisma.genie.findUnique({
+        where: { id: genieId },
+      });
+
+      if (!genie) {
+        return res.status(404).json({ success: false, error: 'Genie not found' });
+      }
+
+      // Find or create mail conversation by thread_id
+      let mailConv = null as any;
+      if (thread_id) {
+        mailConv = await prisma.mailConversation.findUnique({ where: { threadId: thread_id } });
+      }
+
+      const threadId = thread_id || crypto.randomUUID();
+
+      if (!mailConv) {
+        mailConv = await prisma.mailConversation.create({
+          data: {
+            threadId,
+            genieId: genie.id,
+            fromAddr: from,
+            toAddr: to,
+            subject,
+            snippet: String(body).slice(0, 512),
+          },
+        });
+      }
+
+      // Save incoming mail message
+      await prisma.mailMessage.create({
+        data: {
+          mailConversationId: mailConv.id,
+          role: 'from',
+          subject,
+          content: body,
+        },
+      });
+
+      // Fetch previous mail messages (last 10) as context
+      const previous = await prisma.mailMessage.findMany({
+        where: { mailConversationId: mailConv.id },
+        orderBy: { createdAt: 'asc' },
+        take: 50,
+      });
+
+      // Build messages for the model: instruct to reply JSON {subject, body}
+      const sysPrompt = `You are a professional email assistant writing a reply to an incoming customer email. Produce a JSON object ONLY (no extra text) with keys \"subject\" and \"body\". The subject should be concise. The body should be professional, avoid spammy promotional language, and use plain text suitable for email clients (no HTML). Keep it helpful and not overly promotional so it doesn't trigger spam filters.`;
+
+      const historyMessages = previous.map(m => ({
+        role: m.role === 'from' ? 'user' : 'assistant',
+        content: `${m.subject ? `${m.subject}\n\n` : ''}${m.content}`,
+      }));
+
+      const userPrompt = `Reply to this new message:\nSubject: ${subject}\nBody: ${body}\n\nUse the conversation history for context. Output ONLY a JSON object: {\"subject\": string, \"body\": string }`;
+
+      const modelMessages = [
+        { role: 'system', content: sysPrompt },
+        ...historyMessages,
+        { role: 'user', content: userPrompt },
+      ];
+
+      // Call OpenAI for a single non-streaming response
+            const completion = await openai.chat.completions.create({
+              model: 'gpt-4o-mini',
+              messages: modelMessages as any,
+              temperature: 0.6,
+              max_tokens: 800,
+              stream: false,
+            });
+
+      const replyText =
+        completion?.choices?.[0]?.message?.content ||
+        (typeof completion === 'string' ? completion : '');
+
+      // Parse JSON reply
+      let parsed = null as any;
+      try {
+        parsed = JSON.parse(replyText.trim());
+      } catch (e) {
+        // Fallback: create a safe reply
+        parsed = {
+          subject: `Re: ${subject}`,
+          body:
+            `Hi,\n\nThank you for reaching out. ${String(body).slice(0, 200)}\n\nPlease let us know any further details and we will get back to you shortly.\n\nBest regards,`,
+        };
+      }
+
+      const replySubject = parsed.subject || `Re: ${subject}`;
+      const replyBody = parsed.body || '';
+
+      // Save reply message
+      await prisma.mailMessage.create({
+        data: {
+          mailConversationId: mailConv.id,
+          role: 'to',
+          subject: replySubject,
+          content: replyBody,
+        },
+      });
+
+      // Update conversation snippet/subject
+      await prisma.mailConversation.update({
+        where: { id: mailConv.id },
+        data: {
+          subject: replySubject,
+          snippet: replyBody.slice(0, 512),
+          updatedAt: new Date(),
+        },
+      });
+
+      // Return JSON response (reply should go to original sender)
+      return res.status(200).json({
+        to: from,
+        thread_id: mailConv.threadId,
+        subject: replySubject,
+        body: replyBody,
+      });
+    } catch (error) {
+      logger.error('Error processing mail', { error });
+      return res.status(500).json({ success: false, error: 'Failed to process mail' });
+    }
+  };
+
+  /**
+   * Get mail conversations by genieId
+   * GET /api/agent/mail/genie/:genieId
+   */
+  public getMailConversationsByGenie = async (req: Request, res: Response): Promise<Response> => {
+    try {
+      const { genieId } = req.params;
+      const { page = 1, limit = 20 } = req.query;
+
+      if (!genieId) {
+        return res.status(400).json({ success: false, error: 'genieId is required' });
+      }
+
+      const pageNum = Number(page);
+      const limitNum = Number(limit);
+      const skip = (pageNum - 1) * limitNum;
+
+      const [conversations, total] = await Promise.all([
+        prisma.mailConversation.findMany({
+          where: { genieId },
+          include: {
+            messages: {
+              orderBy: { createdAt: 'desc' },
+              take: 1, // Include only the last message
+            },
+          },
+          orderBy: { updatedAt: 'desc' },
+          skip,
+          take: limitNum,
+        }),
+        prisma.mailConversation.count({ where: { genieId } }),
+      ]);
+
+      return res.status(200).json({
+        success: true,
+        data: conversations.map(conv => ({
+          id: conv.id,
+          threadId: conv.threadId,
+          genieId: conv.genieId,
+          fromAddr: conv.fromAddr,
+          toAddr: conv.toAddr,
+          subject: conv.subject,
+          snippet: conv.snippet,
+          lastMessage: conv.messages[0] || null,
+          createdAt: conv.createdAt,
+          updatedAt: conv.updatedAt,
+        })),
+        pagination: {
+          page: pageNum,
+          limit: limitNum,
+          total,
+          totalPages: Math.ceil(total / limitNum),
+        },
+      });
+    } catch (error) {
+      logger.error('Error fetching mail conversations', { error });
+      return res.status(500).json({ success: false, error: 'Failed to fetch mail conversations' });
+    }
+  };
+
+  /**
+   * Get mail conversation details with all messages
+   * GET /api/agent/mail/conversation/:threadId
+   */
+  public getMailConversation = async (req: Request, res: Response): Promise<Response> => {
+    try {
+      const { threadId } = req.params;
+
+      if (!threadId) {
+        return res.status(400).json({ success: false, error: 'threadId is required' });
+      }
+
+      const conversation = await prisma.mailConversation.findUnique({
+        where: { threadId },
+        include: {
+          messages: {
+            orderBy: { createdAt: 'asc' },
+          },
+          genie: {
+            select: {
+              id: true,
+              name: true,
+              websiteId: true,
+              websiteUrl: true,
+            },
+          },
+        },
+      });
+
+      if (!conversation) {
+        return res.status(404).json({ success: false, error: 'Mail conversation not found' });
+      }
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          id: conversation.id,
+          threadId: conversation.threadId,
+          genieId: conversation.genieId,
+          fromAddr: conversation.fromAddr,
+          toAddr: conversation.toAddr,
+          subject: conversation.subject,
+          snippet: conversation.snippet,
+          createdAt: conversation.createdAt,
+          updatedAt: conversation.updatedAt,
+          genie: conversation.genie,
+          messages: conversation.messages.map(msg => ({
+            id: msg.id,
+            role: msg.role,
+            subject: msg.subject,
+            content: msg.content,
+            createdAt: msg.createdAt,
+          })),
+        },
+      });
+    } catch (error) {
+      logger.error('Error fetching mail conversation', { error });
+      return res.status(500).json({ success: false, error: 'Failed to fetch mail conversation' });
+    }
+  };
+
+  /**
+   * Delete mail conversation
+   * DELETE /api/agent/mail/conversation/:threadId
+   */
+  public deleteMailConversation = async (req: Request, res: Response): Promise<Response> => {
+    try {
+      const { threadId } = req.params;
+
+      if (!threadId) {
+        return res.status(400).json({ success: false, error: 'threadId is required' });
+      }
+
+      const conversation = await prisma.mailConversation.findUnique({
+        where: { threadId },
+      });
+
+      if (!conversation) {
+        return res.status(404).json({ success: false, error: 'Mail conversation not found' });
+      }
+
+      // Delete will cascade to messages automatically due to onDelete: Cascade in schema
+      await prisma.mailConversation.delete({
+        where: { threadId },
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: 'Mail conversation deleted successfully',
+      });
+    } catch (error) {
+      logger.error('Error deleting mail conversation', { error });
+      return res.status(500).json({ success: false, error: 'Failed to delete mail conversation' });
     }
   };
 }

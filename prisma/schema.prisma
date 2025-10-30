@@ -155,6 +155,7 @@ model Genie {
   discoveredUrls DiscoveredUrl[]
   collaborations GenieCollaboration[]
   documents     Document[]
+  mailConversations MailConversation[]
   integrations Integration[]
   googleCalendarIntegrations GoogleCalendarIntegration[]
 
@@ -207,6 +208,7 @@ enum ConversationSource {
   CHATBOT
   INSTAGRAM
   WHATSAPP
+  MAIL
 }
 
 model Message {
@@ -222,6 +224,40 @@ model Message {
 
   @@index([conversationId, createdAt])
   @@map("messages")
+}
+
+// Mail conversation models
+model MailConversation {
+  id         String   @id @default(cuid())
+  threadId   String   @unique
+  genieId    String
+  fromAddr   String
+  toAddr     String
+  subject    String?
+  snippet    String?  @db.Text
+  source     String   @default("MAIL")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  genie      Genie    @relation(fields: [genieId], references: [id], onDelete: Cascade)
+  messages   MailMessage[]
+
+  @@index([genieId])
+  @@map("mail_conversations")
+}
+
+model MailMessage {
+  id                String   @id @default(cuid())
+  mailConversationId String
+  role              String   // 'from' or 'to'
+  subject           String?
+  content           String   @db.Text
+  createdAt         DateTime @default(now())
+
+  mailConversation  MailConversation @relation(fields: [mailConversationId], references: [id], onDelete: Cascade)
+
+  @@index([mailConversationId])
+  @@map("mail_messages")
 }
 
 // New models for the specified structure

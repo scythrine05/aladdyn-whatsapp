@@ -1,0 +1,206 @@
+###
+# Mail API Endpoints
+# Email-based conversation system with AI genies
+# Uses thread-based continuation and non-streaming JSON responses
+###
+
+@baseUrl = http://localhost:3000
+@genieId = 01960ac5-c4e5-77db-8d77-d9f66d67e2d3
+@threadId = a1b2c3d4-e5f6-7890-1234-567890abcdef
+
+###
+# POST /api/agent/mail
+# Send an email to a genie and receive an AI-generated reply
+# - Non-streaming JSON response
+# - No authentication required (no message limits)
+# - Creates new thread if thread_id not provided
+# - Continues existing thread if thread_id provided
+# - Requires genieId to identify which genie to use
+# - Stores conversation as MAIL source type
+# - Generates professional, non-spammy email content
+
+POST {{baseUrl}}/api/agent/mail
+Content-Type: application/json
+
+{
+  "from": "customer@example.com",
+  "to": "support@company.com",
+  "subject": "Question about your product pricing",
+  "body": "Hi, I'm interested in your enterprise plan. Could you provide more details about pricing and features included?",
+  "thread_id": "",
+  "genieId": "{{genieId}}"
+}
+
+# Expected Response (200 OK):
+# {
+#   "to": "customer@example.com",
+#   "thread_id": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+#   "subject": "Re: Question about your product pricing",
+#   "body": "Thank you for your interest in our enterprise plan. Our enterprise tier includes..."
+# }
+
+###
+# POST /api/agent/mail (Continue Conversation)
+# Reply to an existing email thread
+# - Uses same thread_id to continue conversation
+# - Previous mail messages provide context for AI reply
+
+POST {{baseUrl}}/api/agent/mail
+Content-Type: application/json
+
+{
+  "from": "customer@example.com",
+  "to": "support@company.com",
+  "subject": "Re: Question about your product pricing",
+  "body": "Thanks for the information. Can you also tell me about custom integrations?",
+  "thread_id": "{{threadId}}",
+  "genieId": "{{genieId}}"
+}
+
+###
+# GET /api/agent/mail/genie/:genieId
+# Get all mail conversations for a specific genie
+# - Returns paginated list of conversations
+# - Includes last message in each conversation
+# - Sorted by most recently updated first
+
+GET {{baseUrl}}/api/agent/mail/genie/{{genieId}}?page=1&limit=20
+
+# Query Parameters:
+# - page: Page number (default: 1)
+# - limit: Items per page (default: 20)
+
+# Expected Response (200 OK):
+# {
+#   "success": true,
+#   "data": [
+#     {
+#       "id": "...",
+#       "threadId": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+#       "genieId": "01960ac5-c4e5-77db-8d77-d9f66d67e2d3",
+#       "fromAddr": "customer@example.com",
+#       "toAddr": "support@company.com",
+#       "subject": "Question about your product pricing",
+#       "snippet": "Hi, I'm interested in your enterprise plan...",
+#       "lastMessage": {
+#         "id": "...",
+#         "role": "to",
+#         "subject": "Re: Question about your product pricing",
+#         "content": "Thank you for your interest...",
+#         "createdAt": "2024-01-15T10:30:00.000Z"
+#       },
+#       "createdAt": "2024-01-15T10:00:00.000Z",
+#       "updatedAt": "2024-01-15T10:30:00.000Z"
+#     }
+#   ],
+#   "pagination": {
+#     "page": 1,
+#     "limit": 20,
+#     "total": 45,
+#     "totalPages": 3
+#   }
+# }
+
+###
+# GET /api/agent/mail/conversation/:threadId
+# Get complete mail conversation with all messages
+# - Returns conversation details and all messages in chronological order
+# - Includes genie information
+
+GET {{baseUrl}}/api/agent/mail/conversation/{{threadId}}
+
+# Expected Response (200 OK):
+# {
+#   "success": true,
+#   "data": {
+#     "id": "...",
+#     "threadId": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+#     "genieId": "01960ac5-c4e5-77db-8d77-d9f66d67e2d3",
+#     "fromAddr": "customer@example.com",
+#     "toAddr": "support@company.com",
+#     "subject": "Question about your product pricing",
+#     "snippet": "Hi, I'm interested in your enterprise plan...",
+#     "createdAt": "2024-01-15T10:00:00.000Z",
+#     "updatedAt": "2024-01-15T10:30:00.000Z",
+#     "genie": {
+#       "id": "01960ac5-c4e5-77db-8d77-d9f66d67e2d3",
+#       "name": "Support Genie",
+#       "websiteId": "support",
+#       "websiteUrl": "https://company.com"
+#     },
+#     "messages": [
+#       {
+#         "id": "...",
+#         "role": "from",
+#         "subject": "Question about your product pricing",
+#         "content": "Hi, I'm interested in your enterprise plan. Could you provide more details?",
+#         "createdAt": "2024-01-15T10:00:00.000Z"
+#       },
+#       {
+#         "id": "...",
+#         "role": "to",
+#         "subject": "Re: Question about your product pricing",
+#         "content": "Thank you for your interest in our enterprise plan. Our enterprise tier includes...",
+#         "createdAt": "2024-01-15T10:30:00.000Z"
+#       }
+#     ]
+#   }
+# }
+
+# Error Response (404 Not Found):
+# {
+#   "success": false,
+#   "error": "Mail conversation not found"
+# }
+
+###
+# DELETE /api/agent/mail/conversation/:threadId
+# Delete a mail conversation and all its messages
+# - Permanently deletes conversation and associated messages
+# - Cascade deletion handled automatically
+
+DELETE {{baseUrl}}/api/agent/mail/conversation/{{threadId}}
+
+# Expected Response (200 OK):
+# {
+#   "success": true,
+#   "message": "Mail conversation deleted successfully"
+# }
+
+# Error Response (404 Not Found):
+# {
+#   "success": false,
+#   "error": "Mail conversation not found"
+# }
+
+###
+# NOTES:
+# 
+# Genie Identification:
+# - genieId is required in the request body
+# - The genie must exist in the database
+# - Email addresses (from/to) are stored but don't affect genie lookup
+#
+# Thread Management:
+# - If thread_id is empty or not provided, creates new conversation with random UUID
+# - If thread_id is provided, continues existing conversation
+# - Thread IDs are unique and cannot be reused for different conversations
+#
+# Context & AI Behavior:
+# - Uses last 50 mail messages from the thread for context
+# - AI generates professional, non-promotional email replies
+# - Response format is always JSON (non-streaming)
+# - Subject lines automatically prefixed with "Re:" for replies
+#
+# Message Roles:
+# - "from": Incoming message from customer/sender
+# - "to": Outgoing reply from genie/AI
+#
+# Storage:
+# - All conversations stored with SOURCE: "MAIL"
+# - Separate from chat conversations (different tables)
+# - Cascade deletion: Deleting conversation removes all messages
+#
+# Authentication:
+# - No authentication required for mail endpoints
+# - No message count limits (unlike chat which has 10-message limit for unauth users)
