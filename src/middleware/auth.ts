@@ -24,18 +24,37 @@ export const authenticate = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const authHeader = req.headers.authorization;
-    
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      recordAuthAttempt('jwt', false);
-      res.status(401).json({
-        success: false,
-        error: 'No token provided',
-      });
-      return;
-    }
+    // const authHeader = req.headers.authorization;
 
-    const token = authHeader.substring(7);
+    // if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    //   recordAuthAttempt('jwt', false);
+    //   res.status(401).json({
+    //     success: false,
+    //     error: 'No token provided',
+    //   });
+    //   return;
+    // }
+
+    // const token = authHeader.substring(7);
+
+    let token: string;
+
+    if (req.query.token == null) {
+      const authHeader = req.headers.authorization;
+
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        recordAuthAttempt('jwt', false);
+        res.status(401).json({
+          success: false,
+          error: 'No token provided',
+        });
+        return;
+      }
+
+      token = authHeader.substring(7);
+    } else {
+      token = req.query.token as string;
+    }
     
     const decoded = jwt.verify(
       token,
@@ -68,7 +87,7 @@ export const authenticate = async (
   } catch (error) {
     recordAuthAttempt('jwt', false);
     recordError('auth_error', 'medium');
-    
+
     logger.error('Authentication error', {
       error: error instanceof Error ? error.message : 'Unknown error',
       ip: req.ip,
@@ -90,14 +109,14 @@ export const optionalAuth = async (
 ): Promise<void> => {
   try {
     const authHeader = req.headers.authorization;
-    
+
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       next();
       return;
     }
 
     const token = authHeader.substring(7);
-    
+
     const decoded = jwt.verify(
       token,
       process.env.JWT_SECRET || 'fallback-secret'
@@ -117,7 +136,7 @@ export const optionalAuth = async (
     if (user) {
       req.user = user;
     }
-    
+
     next();
   } catch (error) {
     logger.debug('Optional authentication failed', {
@@ -170,7 +189,7 @@ export const requireRole = (roles: string[]) => {
     // This would be implemented with your RBAC system
     // For now, we'll just check if user exists
     // In a real implementation, you'd check user roles against the required roles
-    
+
     logger.debug('Role check passed', {
       userId: req.user.id,
       requiredRoles: roles,
@@ -193,7 +212,7 @@ export const requirePermission = (permission: string) => {
     // This would be implemented with your RBAC system
     // For now, we'll just check if user exists
     // In a real implementation, you'd check user permissions against the required permission
-    
+
     logger.debug('Permission check passed', {
       userId: req.user.id,
       requiredPermission: permission,

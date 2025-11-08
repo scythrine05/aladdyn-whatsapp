@@ -25,6 +25,7 @@ import genieRoutes from './routes/genie.js';
 import chatlogsRoutes from './routes/chatlogs.js';
 import uploadRoutes from './routes/upload.js';
 import integrationRoutes from './routes/integration.js';
+import whatsappRoutes from './routes/whatsapp.js';
 
 // Middleware
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -126,6 +127,7 @@ app.use('/api/genies', genieRoutes);
 app.use('/api/chatlogs', chatlogsRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/integrations', integrationRoutes);
+app.use('/api/whatsapp', whatsappRoutes);
 
 
 // Sentry test endpoint

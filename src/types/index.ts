@@ -134,3 +134,16 @@ export interface Styling {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export interface WhatsAppAccount {
+  id: string;
+  userId: string;
+  accessToken: string;
+  businessAccountId: string;
+  phoneNumberId: string;
+  phoneNumber?: string;
+  verifiedName?: string;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}

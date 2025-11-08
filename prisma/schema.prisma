@@ -41,6 +41,7 @@ model User {
   genies Genie[]
   deletedGenies Genie[] @relation("DeletedGenies")
   collaborations GenieCollaboration[]
+  whatsappAccounts WhatsAppAccount[]
   // roleData  Role?    @relation(fields: [role], references: [name]) // Temporarily disabled
 
   @@map("users")
@@ -159,6 +160,8 @@ model Genie {
   integrations Integration[]
   googleCalendarIntegrations GoogleCalendarIntegration[]
 
+  whatsappAccount WhatsAppAccount?
+
   @@index([promptId])
   @@map("genies")
 }
@@ -184,6 +187,10 @@ model Conversation {
   requirement   String?   @db.Text
   overallStatus LeadStatus @default(JUNK)
   meetingDetails Json?    // Meeting info in JSON format
+
+    // WhatsApp specific fields
+  whatsappAccountId String?
+  whatsappAccount   WhatsAppAccount? @relation(fields: [whatsappAccountId], references: [id])
   
   messages    Message[]
 
@@ -222,6 +229,8 @@ model Message {
   
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
+  whatsappMessageConfig WhatsAppMessageConfig? @relation("MessageToWhatsApp")
+
   @@index([conversationId, createdAt])
   @@map("messages")
 }
@@ -259,6 +268,26 @@ model MailMessage {
   @@index([mailConversationId])
   @@map("mail_messages")
 }
+
+
+model WhatsAppMessageConfig {
+  id                     String          @id @default(cuid())
+  whatsappAccountId      String
+  whatsappMessageId      String
+  whatsappAccount        WhatsAppAccount @relation(fields: [whatsappAccountId], references: [id])
+  whatsappFrom           String?
+  whatsappTo             String?
+  whatsappMessageType    String?
+  whatsappTimestamp      DateTime?
+  whatsappDeliveryStatus String?
+
+  messageId String  @unique
+  message   Message @relation("MessageToWhatsApp", fields: [messageId], references: [id])
+
+  @@index([whatsappMessageId])
+  @@index([whatsappAccountId])
+}
+
 
 // New models for the specified structure
 model Prompt {
@@ -588,4 +617,32 @@ model GoogleCalendarIntegration {
   @@index([genieId])
   @@index([integrationId])
   @@map("google_calendar_integrations")
+}
+
+
+model WhatsAppAccount {
+  id                String   @id @default(uuid())
+  userId            String
+  accessToken       String
+  businessAccountId String
+  phoneNumberId     String
+  genieId           String?
+  phoneNumber       String?
+  verifiedName      String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  user             User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversations    Conversation[]
+  genie            Genie?                  @relation(fields: [genieId], references: [id])
+  whatsAppMessages WhatsAppMessageConfig[]
+
+  @@unique([genieId])
+  @@unique([userId, businessAccountId])
+  @@index([userId])
+  @@index([phoneNumberId])
+  @@index([businessAccountId])
+  @@map("whatsapp_accounts")
 }

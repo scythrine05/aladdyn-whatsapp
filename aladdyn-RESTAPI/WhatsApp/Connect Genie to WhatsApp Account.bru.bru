@@ -1,0 +1,98 @@
+meta {
+  name: Connect Genie to WhatsApp Account
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/whatsapp/:id/connect-genie
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  {
+    "genieId": "667736416137387"
+  }
+}
+
+docs {
+  # Connect Genie to WhatsApp Account
+  
+  Connects a specific genie to a WhatsApp Business Account for AI-powered messaging.
+  
+  ## Request
+  - **URL**: `POST /api/whatsapp/:id/connect-genie`
+  - **Auth**: Bearer token required
+  - **Body**: JSON
+  ```json
+  {
+    "genieId": "667736416137387"
+  }
+  ```
+  
+  ## Request Fields
+  - **id** (URL parameter, required): The UUID of the WhatsApp account to connect the genie to
+  - **genieId** (required): The UUID of the genie to connect
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "phoneNumber": "+1234567890",
+      "verifiedName": "Business Name",
+      "isActive": true,
+      "genie": {
+        "id": "667736416137387",
+        "name": "Customer Support AI",
+        "websiteUrl": "https://example.com",
+        "status": "active"
+      }
+    },
+    "message": "Genie connected to WhatsApp account successfully"
+  }
+  ```
+  
+  ## Response Fields
+  - **id**: WhatsApp account identifier
+  - **phoneNumber**: Phone number associated with this account
+  - **verifiedName**: Business name verified by Meta
+  - **isActive**: Confirms account is now active
+  - **genie**: Connected genie information
+  
+  ## Behavior
+  1. Connects the specified genie to the WhatsApp account
+  2. If the genie was connected to another WhatsApp account, it gets disconnected first
+  3. Sets the WhatsApp account as active (isActive=true)
+  4. Only one genie can be connected to one WhatsApp account at a time
+  5. One genie can only be connected to one WhatsApp account at a time
+  
+  ## Usage Workflow
+  1. First call "List Connected Accounts" to see available WhatsApp accounts
+  2. Get the genie ID from your genies list
+  3. Call this endpoint with the WhatsApp account ID and genie ID
+  4. The genie will now handle incoming messages to this WhatsApp number
+  
+  ## Error Responses
+  - **400**: 
+    - Missing genieId field
+    - Example: `{ "success": false, "error": "Genie ID is required" }`
+  - **401**: Authentication required - missing or invalid bearer token
+  - **404**: 
+    - WhatsApp account not found or doesn't belong to this user
+    - Genie not found or doesn't belong to this user
+    - Example: `{ "success": false, "error": "WhatsApp account not found or unauthorized" }`
+  - **500**: Server error - check logs
+  
+  ## Notes
+  - Both WhatsApp account and genie must belong to the authenticated user
+  - If the genie is already connected to another WhatsApp account, it will be moved
+  - The WhatsApp account becomes active when a genie is connected
+  - This enables AI-powered responses to incoming WhatsApp messages
+}

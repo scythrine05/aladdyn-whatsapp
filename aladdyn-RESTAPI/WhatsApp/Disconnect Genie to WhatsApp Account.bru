@@ -1,0 +1,87 @@
+meta {
+  name: Disconnect Genie from WhatsApp Account
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/whatsapp/:id/disconnect-genie
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+docs {
+  # Disconnect Genie from WhatsApp Account
+  
+  Disconnects a genie from a specific WhatsApp Business account and sets the account as inactive.
+  
+  ## Request
+  - **URL**: `POST /api/whatsapp/:id/disconnect-genie`
+  - **Auth**: Bearer token required
+  - **Body**: None
+  
+  ## URL Parameters
+  - **id** (required): The UUID of the WhatsApp account to disconnect the genie from
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "data": {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "phoneNumber": "+1234567890",
+      "verifiedName": "Business Name",
+      "isActive": false,
+      "disconnectedGenie": {
+        "id": "667736416137387",
+        "name": "Customer Support AI",
+        "websiteUrl": "https://example.com"
+      }
+    },
+    "message": "Genie disconnected from WhatsApp account successfully"
+  }
+  ```
+  
+  ## Response Fields
+  - **id**: WhatsApp account identifier
+  - **phoneNumber**: Phone number associated with this account
+  - **verifiedName**: Business name verified by Meta
+  - **isActive**: Set to false after disconnection
+  - **disconnectedGenie**: Information about the genie that was disconnected
+  
+  ## Behavior
+  1. Removes the genie connection from the specified WhatsApp account
+  2. Sets the WhatsApp account as inactive (isActive=false)
+  3. The genie becomes available to connect to other WhatsApp accounts
+  4. AI-powered responses will stop for this WhatsApp number
+  
+  ## Usage Workflow
+  1. First call "List Connected Accounts" to see which accounts have genies
+  2. Pick an account with a connected genie
+  3. Call this endpoint with the WhatsApp account ID to disconnect
+  4. The account will no longer have AI responses
+  
+  ## Error Responses
+  - **400**: 
+    - No genie connected to this account
+    - Example: `{ "success": false, "error": "No genie is currently connected to this WhatsApp account" }`
+  - **401**: Authentication required - missing or invalid bearer token
+  - **404**: 
+    - WhatsApp account not found or doesn't belong to this user
+    - Example: `{ "success": false, "error": "WhatsApp account not found or unauthorized" }`
+  - **500**: Server error - check logs
+  
+  ## Notes
+  - The WhatsApp account must belong to the authenticated user
+  - This stops AI-powered responses for incoming WhatsApp messages
+  - The account record remains but becomes inactive
+  - The genie can be connected to another WhatsApp account later
+}

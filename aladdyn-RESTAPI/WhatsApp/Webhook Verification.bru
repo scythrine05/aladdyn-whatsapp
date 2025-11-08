@@ -1,0 +1,35 @@
+meta {
+  name: Webhook Verification
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=YOUR_VERIFY_TOKEN&hub.challenge=test_challenge
+  body: none
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+docs {
+  # Webhook Verification
+  
+  This endpoint is used by Meta to verify your webhook URL.
+  
+  ## Setup Instructions
+  1. Replace `YOUR_VERIFY_TOKEN` with your actual verify token from .env
+  2. Register this webhook URL in your Meta App Dashboard:
+     - Webhook URL: `https://your-domain.com/api/whatsapp/webhook`
+     - Verify Token: Same as in your .env file
+  
+  ## Query Parameters
+  - `hub.mode`: Should be "subscribe"
+  - `hub.verify_token`: Your webhook verify token
+  - `hub.challenge`: Challenge string from Meta
+  
+  ## Response
+  Returns the challenge string if verification is successful.
+}

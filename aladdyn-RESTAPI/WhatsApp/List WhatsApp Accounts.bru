@@ -1,0 +1,82 @@
+meta {
+  name: List Connected Accounts
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/whatsapp/list-accounts
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  # List Connected WhatsApp Accounts
+  
+  Retrieves all WhatsApp Business Accounts connected to the current user.
+  
+  ## Request
+  - **URL**: `GET /api/whatsapp/connected-accounts`
+  - **Auth**: Bearer token required
+  - **Body**: None
+  - **Query Parameters**: None
+  
+  ## Response
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "businessAccountId": "114123456789",
+        "phoneNumberId": "100123456789",
+        "phoneNumber": "+1234567890",
+        "verifiedName": "My Business",
+        "isActive": true,
+        "createdAt": "2024-01-15T10:30:00Z",
+        "updatedAt": "2024-01-15T10:30:00Z"
+      },
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440001",
+        "businessAccountId": "114987654321",
+        "phoneNumberId": "100987654321",
+        "phoneNumber": "+1987654321",
+        "verifiedName": "Another Business",
+        "isActive": false,
+        "createdAt": "2024-01-16T14:20:00Z",
+        "updatedAt": "2024-01-16T14:20:00Z"
+      }
+    ],
+    "message": "Found 2 WhatsApp Business Account(s)"
+  }
+  ```
+  
+  ## Response Fields
+  - **id**: Unique account identifier (use this for connect/send operations)
+  - **businessAccountId**: Meta's business account ID
+  - **phoneNumberId**: Meta's phone number ID
+  - **phoneNumber**: Display phone number with country code
+  - **verifiedName**: Verified business name in WhatsApp
+  - **isActive**: Whether this is the currently active account
+  - **createdAt**: When account was connected
+  - **updatedAt**: Last update time
+  
+  ## Usage
+  1. Call this endpoint to see all available accounts
+  2. Take note of the `id` field for the account you want to use
+  3. Use that `id` with the "Select Account" endpoint to make it active
+  4. Or pass the `id` to "Send Message" to send from specific account
+  
+  ## Error Responses
+  - **401**: Authentication required - missing or invalid bearer token
+  - **500**: Server error - check logs for details
+  
+  ## Notes
+  - Only accounts with verified phone numbers are displayed
+  - `isActive: true` indicates which account will be used for sending (if no accountId specified)
+  - Multiple accounts can be stored but only one can be active at a time
+}

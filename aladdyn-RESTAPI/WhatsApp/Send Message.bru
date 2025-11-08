@@ -1,0 +1,167 @@
+meta {
+  name: Send WhatsApp Message
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/whatsapp/send
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+body:json {
+  {
+    "message": "Hello! This is a test message from WhatsApp Business API",
+    "to": "1234567890",
+    "accountId": "78c00c7d-8f1f-4680-82fa-72526fb47357"
+  }
+}
+
+docs {
+  # Send WhatsApp Message
+  
+  Sends a text message via WhatsApp Business API.
+  
+  ## Request
+  - **URL**: `POST /api/whatsapp/send`
+  - **Auth**: Bearer token required
+  - **Body**: JSON
+  ```json
+  {
+    "message": "Hello! This is a test message",
+    "to": "1234567890",
+    "accountId": "550e8400-e29b-41d4-a716-446655440000"
+  }
+  ```
+  
+  ## Request Fields
+  - **message** (required): Text message to send (max 4096 characters)
+  - **to** (required): Recipient phone number (at least 10 digits)
+    - Format: Can include +, -, or spaces. Example: "+1 234 567 8900" or "12345678900"
+    - Must include country code
+  - **accountId** (optional): Specific account to use for sending
+    - If not provided, uses the currently active account
+    - If provided, uses that specific account without changing the active one
+    - Must be a valid UUID from "List Connected Accounts"
+  
+  ## Response (Success)
+  ```json
+  {
+    "success": true,
+    "data": {
+      "messageId": "wamid.ABC123DEF456GHI789JKL==",
+      "status": "sent",
+      "accountId": "550e8400-e29b-41d4-a716-446655440000"
+    },
+    "message": "Message sent successfully"
+  }
+  ```
+  
+  ## Response Fields
+  - **messageId**: Unique WhatsApp message ID for tracking
+  - **status**: Current status of the message ("sent")
+  - **accountId**: Which account was used to send
+  
+  ## Usage Scenarios
+  
+  ### Scenario 1: Send from Active Account
+  ```json
+  {
+    "message": "Hello!",
+    "to": "1234567890"
+  }
+  ```
+  - Uses the currently active account (from "Select Active Account")
+  - Simpler for most use cases
+  
+  ### Scenario 2: Send from Specific Account
+  ```json
+  {
+    "message": "Hello!",
+    "to": "1234567890",
+    "accountId": "550e8400-e29b-41d4-a716-446655440000"
+  }
+  ```
+  - Sends from specified account without changing the active one
+  - Useful when sending from multiple accounts
+  
+  ## Error Responses
+  
+  ### 400: Invalid Request
+  - Message too short/long: `"Message is required"` or `"Message too long"`
+  - Invalid phone number: `"Phone number must be at least 10 digits"`
+  - Bad phone format: `"Phone number can only contain digits, spaces, dashes, and + sign"`
+  
+  ### 401: Authentication Required
+  - Missing or invalid bearer token
+  
+  ### 404: No Account Connected
+  - Trying to send without connecting account first
+  ```json
+  {
+    "success": false,
+    "error": "WhatsApp account not connected. Please connect your WhatsApp Business account first."
+  }
+  ```
+  - Or specific account not found:
+  ```json
+  {
+    "success": false,
+    "error": "WhatsApp account not found or unauthorized"
+  }
+  ```
+  
+  ### 500: Server Error
+  - Check logs for details
+  - Common causes: Meta API error, network issue, invalid phone number
+  
+  ## Phone Number Format
+  
+  WhatsApp phone numbers must:
+  - Be at least 10 digits
+  - Include country code (e.g., +1 for USA, +44 for UK)
+  - Can include +, -, or spaces for formatting
+  
+  Examples:
+  - ✅ `12345678900` (USA, 10 digits)
+  - ✅ `+1 234 567 8900` (USA with formatting)
+  - ✅ `+44 20 1234 5678` (UK)
+  - ✅ `447700900123` (UK format)
+  - ❌ `2345678900` (missing country code)
+  - ❌ `123` (too short)
+  
+  ## Notes
+  
+  ### Account Requirements
+  - Phone number must be verified (quality_rating = "GREEN") in Meta console
+  - If phone number is not verified, you'll get error: "#133010 - Account not registered"
+  - To verify: Go to Meta Business Suite → WhatsApp → Settings → Phone Numbers
+  
+  ### Message Limits
+  - Maximum message length: 4096 characters
+  - Template messages may have different limits
+  - High volume may trigger rate limiting
+  
+  ### Webhook
+  - Incoming replies will be sent to your webhook endpoint
+  - Make sure webhook is configured in Meta app settings
+  
+  ### Best Practices
+  1. Always validate phone numbers before sending
+  2. Use accountId if managing multiple accounts
+  3. Store messageId for tracking and reconciliation
+  4. Implement retry logic for failed sends
+  5. Monitor webhook for delivery status updates
+  
+  ## Testing
+  1. First, connect account: "Connect WhatsApp Business Account"
+  2. List accounts: "List Connected Accounts"
+  3. Select an account: "Select Active Account"
+  4. Now send a message with this request
+  5. Check webhook for delivery confirmations
+}

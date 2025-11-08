@@ -1,0 +1,46 @@
+meta {
+  name: Connect WhatsApp Business Account
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/whatsapp/connect
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{authToken}}
+}
+
+docs {
+  # Connect WhatsApp Business Account
+
+  Initiates the Meta OAuth flow for WhatsApp Business API authentication.
+
+  ## Request
+  - **URL**: `GET /api/whatsapp/connect`
+  - **Auth**: Bearer token required
+  - **Body**: None
+
+  ## Response
+  - Redirects to Meta/Facebook OAuth login page
+  - After user logs in and approves, redirected to callback endpoint
+  - Callback stores all WhatsApp Business Accounts with phone numbers in database
+
+  ## Flow
+  1. User is redirected to Meta OAuth
+  2. User logs in with Meta/Facebook account
+  3. User is asked to approve WhatsApp Business API access
+  4. Redirected back to callback URL with authorization code
+  5. System exchanges code for access token
+  6. System fetches all business accounts from Meta
+  7. For each account with phone numbers: stores in database
+  8. User can then list and select which account to use
+
+  ## Notes
+  - This requires valid WhatsApp app credentials in environment
+  - Callback URL must be registered in Meta app settings
+  - Phone numbers must be verified in Meta console to send messages
+}
